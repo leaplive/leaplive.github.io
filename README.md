@@ -15,6 +15,8 @@ The page opens directly into the demo workspace, sized to the device's viewport.
 
 Hover or tap the visualizations to identify simulated students.
 
+For instructor-led discovery, enable **Class discussion** before simulating. A question pauses the run at a useful checkpoint, and a second question invites reflection when it finishes. Use **Ask now** to bring up a question yourself. Teaching notes stay hidden until revealed; **Continue simulation** resumes the activity.
+
 ## How this relates to LEAP
 
 This repository contains LEAP's public website and interactive demonstrations. The demos currently simulate classroom activity in the browser.

@@ -89,6 +89,7 @@
   }
   function beginSimulation() {
     reset(); makeStudents();
+    discussion.begin({mode, algorithm: $('algorithm').value});
     for (const id of ['run', 'student-count', 'algorithm', 'samples', 'starting-point', 'learning-rate']) $(id).disabled = true;
   }
   const nodes = Array.from({length: 15}, (_, i) => {
@@ -218,6 +219,7 @@
     const rate = Number($('learning-rate').value);
     drawGradient(); updateGradientResult();
     timer = setInterval(() => {
+      if (discussion.paused) return;
       students.forEach(student => {
         if (student.done) return;
         for (let i = 0; i < 5; i++) {
@@ -238,6 +240,7 @@
       });
       drawGradient(); updateGradientResult();
       if (students.every(s => s.done)) stop();
+      discussion.checkpoint({finished: students.every(s => s.done), midway: students.some(s => s.path.length >= 31)});
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 35);
   }
   function drawConvergence() {
@@ -290,6 +293,7 @@
     plottedPoints = points.length;
   }
   function reset() {
+    discussion.reset();
     robotDemo.reset();
     hideTooltip(); Object.values(hitMaps).forEach(map => map.clear());
     stop(); points = []; inside = 0; estimates = []; students = []; plottedPoints = 0;
@@ -325,6 +329,7 @@
     students.forEach(s => positionMarker(s, nodes[0]));
     let tick = 0;
     timer = setInterval(() => {
+      if (discussion.paused) return;
       tick++;
       students.forEach(student => {
         if (student.done || tick % (1 + student.id % 3) !== 0) return;
@@ -343,6 +348,7 @@
       $('result-note').textContent = `${visits.reduce((sum, count) => sum + count, 0)} total node visits. Darker nodes have been explored by more students.`;
       updateStudents();
       if (finished === students.length) stop();
+      discussion.checkpoint({finished: finished === students.length, midway: visits.reduce((sum, n) => sum + n, 0) >= students.length * 4});
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 100);
   }
   function runMonte() {
@@ -350,6 +356,7 @@
     const perStudent = Number($('samples').value);
     students.forEach(student => { student.count = 0; student.inside = 0; student.estimates = []; });
     timer = setInterval(() => {
+      if (discussion.paused) return;
       students.forEach(student => {
         if (student.done) return;
         for (let n = 0; n < 40 && student.count < perStudent; n++) {
@@ -368,18 +375,21 @@
       $('metric').textContent = (4 * inside / points.length).toFixed(4);
       $('result-note').textContent = `${students.length} students × ${perStudent.toLocaleString()} points each · ${points.length.toLocaleString()} / ${(students.length * perStudent).toLocaleString()} sampled. Class estimate = 4 × inside / total.`;
       if (students.every(s => s.done)) stop();
+      discussion.checkpoint({finished: students.every(s => s.done), midway: points.length >= students.length * perStudent * .4});
     }, 30);
   }
   const tabs = Array.from(document.querySelectorAll('[data-demo]'));
   const robotDemo = window.createRobotDemo({
     count: studentCount, onReset: reset,
-    onProgress: (members, complete) => {
+    onProgress: (members, complete, midway) => {
       $('metric').innerHTML = `${members.filter(s => s.done).length} <small>/ ${members.length}</small>`;
       $('result-note').textContent = complete ? 'Finished. Compare path costs and expanded states for each student.' : 'Planning independently, then replaying each route.';
       updateStudents();
       if (complete) stop();
+      discussion.checkpoint({finished: complete, midway});
     },
   });
+  const discussion = window.createDiscussion({onPause: value => robotDemo.setDiscussionPaused(value)});
   function runRobot() { beginSimulation(); robotDemo.start(students); }
   function selectMode(next) {
     mode = next;

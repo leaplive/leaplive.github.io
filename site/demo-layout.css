@@ -39,6 +39,15 @@ html{scroll-padding-top:0}
 #playground .demo-bottom a,#playground .demo-bottom button{font-size:.7rem;white-space:nowrap}
 #activity-panel{position:absolute;z-index:5;inset:auto 12px 12px;max-height:65%;overflow-y:auto;padding:12px;background:white;border:1px solid #bacdc0;border-radius:8px;box-shadow:0 8px 35px #163a3026}
 #activity-panel .student-results{max-height:none;padding:12px 0;border:0}
+#playground .discussion-switch{display:flex;align-items:center;gap:5px;margin:0 auto 0 0;font-size:.7rem;white-space:nowrap;cursor:pointer}
+.discussion-switch input{accent-color:var(--green)}
+#discussion-card{position:absolute;z-index:6;right:18px;bottom:110px;width:min(440px,calc(100% - 36px));max-height:calc(100% - 170px);overflow-y:auto;overscroll-behavior:contain;padding:20px;background:#fffdf5;border:1px solid #cbbd87;border-top:4px solid #a88528;border-radius:10px;box-shadow:0 10px 35px #243a3126}
+#discussion-card h3{font-size:.72rem;letter-spacing:.8px;text-transform:uppercase;color:#82671f;margin:0 0 10px}
+#discussion-question{font-size:1.05rem;line-height:1.5;margin:0 0 14px}
+#discussion-answer{font-size:.8rem;line-height:1.6;margin-bottom:15px}
+#discussion-answer summary{cursor:pointer;color:var(--green);font-weight:600}
+#discussion-note{margin:8px 0 0}
+#discussion-continue{font-size:.8rem;min-height:36px;padding:8px 12px}
 #playground #robot{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
 #playground .robot-toolbar{display:flex;gap:10px;margin:18px 0 0;align-items:end}
 #playground .robot-toolbar>div{min-width:0;max-width:none;flex-basis:100%}
@@ -104,6 +113,10 @@ html{scroll-padding-top:0}
   #playground .robot-key{font-size:.6rem;gap:4px 10px}
 }
 @media(max-width:450px){
+  #playground .demo-bottom{gap:8px;flex-wrap:wrap}
+  #playground .demo-bottom>a:last-child{display:none}
+  #discussion-card{right:8px;bottom:130px;width:calc(100% - 16px);max-height:calc(100% - 185px);padding:14px}
+  #discussion-question{font-size:.9rem}
   #playground .robot-viewbar{flex-wrap:wrap;gap:5px}
   #playground .robot-viewbar>.robot-check{max-width:none}
   #playground .robot-views button{font-size:.7rem;padding:5px 8px}
@@ -114,6 +127,8 @@ html{scroll-padding-top:0}
   #playground .student-control{width:90px}
 }
 @media(max-height:560px){
+  #discussion-card{bottom:65px;max-height:calc(100% - 110px);padding:12px}
+  #discussion-question{font-size:.85rem;margin-bottom:8px}
   #playground .demo-commandbar{flex-wrap:nowrap;padding:5px 10px}
   #playground .result{flex:1;display:grid;grid-template-columns:auto auto;border:0;padding:0;gap:0 8px}
   #playground .result p{display:none}

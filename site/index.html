@@ -14,6 +14,7 @@
   <script src="config.js" defer></script>
   <script src="robot-search.js" defer></script>
   <script src="robot-demo.js" defer></script>
+  <script src="discussion.js" defer></script>
   <script src="app.js" defer></script>
   <script src="demo-layout.js" defer></script>
 </head>
@@ -62,7 +63,12 @@
             <div class="demo-actions"><button class="button primary" id="run">Simulate 10 students</button><button class="text-button" id="reset">Reset</button></div>
             <div class="result" role="status" aria-live="polite"><span id="metric-label">Students finished</span><strong id="metric">0 <small>/ 10</small></strong><p id="result-note">Ready when you are.</p></div>
         </div>
-        <div class="demo-bottom"><span>Simulated students · hover or tap to inspect</span><button id="activity-toggle" class="text-button" aria-expanded="false" aria-controls="activity-panel">Student activity</button><a id="live-lab" hidden>Open live lab</a><a href="#about">About LEAP ↓</a></div>
+        <div class="demo-bottom"><label class="discussion-switch"><input id="discussion-enabled" type="checkbox" title="Pause for a discussion question during each simulation, then reflect on the results"> Class discussion</label><button id="discussion-ask" class="text-button" disabled hidden>Ask now</button><button id="activity-toggle" class="text-button" aria-expanded="false" aria-controls="activity-panel">Student activity</button><a id="live-lab" hidden>Open live lab</a><a href="#about">About LEAP ↓</a></div>
+        <section id="discussion-card" aria-labelledby="discussion-stage" hidden>
+          <div aria-live="polite" aria-atomic="true"><h3 id="discussion-stage"></h3><p id="discussion-question"></p></div>
+          <details id="discussion-answer"><summary>Reveal teaching note</summary><p id="discussion-note"></p></details>
+          <button id="discussion-continue" class="button primary">Continue simulation</button>
+        </section>
         <div id="activity-panel" hidden><button id="activity-close" class="text-button">Close activity</button><ul id="student-results" class="student-results" aria-label="Simulated student activity" hidden></ul></div>
       </div>
       <noscript><p class="notice">Enable JavaScript to run these interactive previews. Documentation and setup instructions below remain available.</p></noscript>

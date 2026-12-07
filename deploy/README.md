@@ -75,6 +75,7 @@ node --check site/config.js
 node --check site/robot-search.js
 node --check site/robot-demo.js
 node --check site/demo-layout.js
+node --check site/discussion.js
 node --test tests/robot-search.cjs
 ```
 
@@ -107,3 +108,11 @@ The dependency-free Node tests check weighted detours, route validity, unreachab
 ## Branding asset
 
 `site/assets/leap-logo.jpg` is an unchanged copy of the image published as the [LEAP GitHub organization](https://github.com/leaplive) avatar, retrieved from `https://avatars.githubusercontent.com/u/270190200?v=4`. It is used in the header, footer, and browser icon. The original file is a 302 × 302 JPEG; no redraw, cropping, or color changes were applied.
+
+## Guided classroom discussion
+
+`site/discussion.js` supplies optional mid-run and end-of-run questions for BFS, DFS, gradient descent, Monte Carlo, and robot planning. The Class discussion checkbox defaults off. Ask now allows instructor-controlled timing; questions include hidden teaching notes. No answers are collected, scored, or sent to a server. This is a shared classroom discussion, not individual assessment.
+
+Checkpoints use simulation state, not wall-clock delays: graph search after four visits per student on average, gradient descent once a path reaches 30 steps, Monte Carlo after 40% of samples, and robot search when any search has expanded 12 states. A run that finishes before its midpoint goes directly to the reflection question. Each checkpoint fires at most once per run; manual questions can be reopened. Pausing freezes all students. Robot discussion pause is separate from its manual pause state. Reset, mode/option changes, or disabling discussion dismiss the prompt; Escape or Continue also dismisses it. A manually paused robot remains manually paused after discussion.
+
+Temporary jsdom checks covered the opt-in default, mid/end prompts in all four modes, DFS-specific questions, state preservation while paused, hidden notes, manual prompting, disabling, reset/tab cancellation, and Escape. Visual rendering remains unverified because the browser host was unavailable.

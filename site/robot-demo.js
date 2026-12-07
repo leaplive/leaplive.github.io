@@ -6,7 +6,7 @@
   const formulas = {greedy: 'f = h', dijkstra: 'f = g', astar: 'f = g + h'};
   window.createRobotDemo = function ({onReset, onProgress, count}) {
     let costs, rows = [], members = [], interval = null, active = false, paused = false;
-    let overrides = new Map(), panels = [], cursor = 0, focusedAlgorithm = 'astar';
+    let overrides = new Map(), panels = [], cursor = 0, focusedAlgorithm = 'astar', discussionPaused = false;
     const algorithms = () => $('robot-algorithm').value === 'compare' ? ['greedy', 'dijkstra', 'astar'] : [$('robot-algorithm').value];
     const selected = () => Number($('robot-student').value || 0);
     const coordinates = id => `(${id % W}, ${Math.floor(id / W)})`;
@@ -30,7 +30,7 @@
       $('robot-pause').textContent = paused ? 'Resume' : 'Pause';
     }
     function cancel() {
-      clearInterval(interval); interval = null; active = false; paused = false; lock(false);
+      clearInterval(interval); interval = null; active = false; paused = false; discussionPaused = false; lock(false);
     }
     function reset() {
       cancel(); rows = []; members = [];
@@ -187,7 +187,7 @@
       });
     }
     function tick(single = false) {
-      if (!active || (paused && !single)) return;
+      if (!active || discussionPaused || (paused && !single)) return;
       const steps = single ? 1 : Number($('robot-speed').value);
       rows.forEach((row, i) => {
         Object.values(row).forEach(job => {
@@ -203,7 +203,7 @@
       draw();
       const complete = members.every(s => s.done);
       if (complete) cancel();
-      onProgress(members, complete);
+      onProgress(members, complete, rows.some(row => Object.values(row).some(job => job.search.expanded >= 12)));
     }
     function start(students) {
       members = students;
@@ -221,6 +221,6 @@
     $('robot-preset').addEventListener('change', () => { preset(); onReset(); });
     $('robot-algorithm').addEventListener('change', onReset);
     preset(); reset();
-    return {start, reset, cancel};
+    return {start, reset, cancel, setDiscussionPaused(value) { discussionPaused = value; }};
   };
 })();
