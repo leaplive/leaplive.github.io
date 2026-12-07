@@ -15,7 +15,7 @@ The page opens directly into the demo workspace, sized to the device's viewport.
 
 Hover or tap the visualizations to identify simulated students.
 
-For instructor-led discovery, enable **Class discussion** before simulating. A question pauses the run at a useful checkpoint, and a second question invites reflection when it finishes. Use **Ask now** to bring up a question yourself. Teaching notes stay hidden until revealed; **Continue simulation** resumes the activity.
+For instructor-led discovery, **Discussion questions** are enabled by default. A question pauses the run at a useful checkpoint, and a second question invites reflection when it finishes. Use **Ask now** to bring up a question yourself. Teaching notes stay hidden until revealed; **Continue simulation** resumes the activity. Uncheck Discussion questions for an uninterrupted run.
 
 ## How this relates to LEAP
 

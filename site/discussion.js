@@ -55,7 +55,9 @@ window.createDiscussion = function ({onPause}) {
   $('discussion-enabled').addEventListener('change', () => {
     $('discussion-ask').hidden = !$('discussion-enabled').checked;
     if (!$('discussion-enabled').checked) hide(true);
+    else if (context) show(complete ? 'end' : 'mid');
   });
+  $('discussion-ask').hidden = !$('discussion-enabled').checked;
   $('discussion-ask').addEventListener('click', () => show(complete ? 'end' : 'mid'));
   $('discussion-continue').addEventListener('click', () => hide(true));
   document.addEventListener('keydown', event => {
