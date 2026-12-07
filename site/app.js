@@ -5,6 +5,63 @@
   let mode = 'graph', timer = null, points = [], inside = 0, estimates = [], students = [];
   let plottedPoints = 0;
   let liveBase = null, terrain = null;
+  const hitMaps = {gradient: new Map(), monte: new Map(), convergence: new Map()};
+  let hover = null;
+  function addHit(plot, x, y, studentId, detail) {
+    const key = `${Math.floor(x / 12)},${Math.floor(y / 12)}`;
+    const bucket = hitMaps[plot].get(key) || [];
+    bucket.push({x, y, studentId, detail}); hitMaps[plot].set(key, bucket);
+  }
+  function hideTooltip() {
+    hover = null; $('point-tooltip').hidden = true;
+  }
+  function showTooltip(matches, clientX, clientY) {
+    const tooltip = $('point-tooltip');
+    if (!matches.length) { tooltip.hidden = true; return; }
+    const names = matches.map(hit => hit.studentId === null ? 'Whole class' : students[hit.studentId]?.name).filter(Boolean);
+    tooltip.textContent = names.join(', ') + (matches.length === 1 ? `\n${matches[0].detail}` : '\nOverlapping student activity');
+    tooltip.hidden = false;
+    tooltip.style.left = '12px'; tooltip.style.top = '12px';
+    const bounds = tooltip.getBoundingClientRect();
+    tooltip.style.left = `${Math.max(12, Math.min(clientX + 14, window.innerWidth - bounds.width - 12))}px`;
+    tooltip.style.top = `${Math.max(12, Math.min(clientY + 14, window.innerHeight - bounds.height - 12))}px`;
+  }
+  function inspectPoints(element, event) {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const width = element.id === 'gradient' || element.id === 'monte' ? element.width : 640;
+    const height = element.id === 'gradient' || element.id === 'monte' ? element.height : 130;
+    const sx = rect.width / width, sy = rect.height / height;
+    const x = (event.clientX - rect.left) / sx, y = (event.clientY - rect.top) / sy;
+    const hits = new Map();
+    for (let bx = Math.floor((x - 8 / sx) / 12); bx <= Math.floor((x + 8 / sx) / 12); bx++) {
+      for (let by = Math.floor((y - 8 / sy) / 12); by <= Math.floor((y + 8 / sy) / 12); by++) {
+        for (const hit of hitMaps[element.id].get(`${bx},${by}`) || []) {
+          const distance = Math.hypot((hit.x - x) * sx, (hit.y - y) * sy);
+          if (distance <= 8 && (!hits.has(hit.studentId) || distance < hits.get(hit.studentId).distance)) hits.set(hit.studentId, {...hit, distance});
+        }
+      }
+    }
+    showTooltip([...hits.values()].sort((a, b) => a.distance - b.distance), event.clientX, event.clientY);
+  }
+  function refreshTooltip() {
+    if (!hover) return;
+    const {element, event} = hover;
+    if (element.id !== 'graph') { inspectPoints(element, event); return; }
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const sx = rect.width / 640, sy = rect.height / 370;
+    const distance = (x, y) => Math.hypot(rect.left + x * sx - event.clientX, rect.top + y * sy - event.clientY);
+    let matches = students.filter(student => {
+      const marker = $(`marker-${student.id}`);
+      return marker && distance(Number(marker.getAttribute('cx')), Number(marker.getAttribute('cy'))) <= 9;
+    }).map(student => ({studentId: student.id, detail: student.detail}));
+    if (!matches.length) {
+      const node = nodes.find(node => distance(node.x, node.y) <= 19 * Math.min(sx, sy));
+      if (node) matches = students.filter(s => s.order?.slice(0, s.visited).includes(node.id)).map(s => ({studentId: s.id, detail: `Explored node ${String.fromCharCode(65 + node.id)}`}));
+    }
+    showTooltip(matches, event.clientX, event.clientY);
+  }
   const experimentNames = {graph: 'graph-search', gradient: 'gradient-descent-2d', monte: 'monte-carlo'};
   const studentCount = () => Number($('student-count').value);
   function updateButton() {
@@ -13,7 +70,7 @@
   }
   function makeStudents() {
     students = Array.from({length: studentCount()}, (_, id) => ({
-      id, color: `hsl(${(155 + id * 137.5) % 360} 58% 36%)`, done: false, detail: 'Ready',
+      id, name: `Student ${id + 1}`, color: `hsl(${(155 + id * 137.5) % 360} 58% 36%)`, done: false, detail: 'Ready',
     }));
     $('student-results').replaceChildren();
     students.forEach(student => {
@@ -26,8 +83,9 @@
   }
   function updateStudents() {
     students.forEach(student => {
-      $(`student-${student.id}`).textContent = `Student ${student.id + 1} · ${student.detail}`;
+      $(`student-${student.id}`).textContent = `${student.name} · ${student.detail}`;
     });
+    refreshTooltip();
   }
   function beginSimulation() {
     reset(); makeStudents();
@@ -50,7 +108,7 @@
       $('graph').append(svgElement('line', {id: `edge-${node.id}`, class: 'graph-edge', x1: parent.x, y1: parent.y, x2: node.x, y2: node.y}));
     });
     nodes.forEach(node => {
-      const group = svgElement('g', {id: `node-${node.id}`, class: 'graph-node'});
+      const group = svgElement('g', {id: `node-${node.id}`, class: 'graph-node', 'data-node-id': node.id});
       group.append(svgElement('circle', {cx: node.x, cy: node.y, r: 19}));
       const label = svgElement('text', {x: node.x, y: node.y});
       label.textContent = String.fromCharCode(65 + node.id);
@@ -79,8 +137,10 @@
       (20 * (y - 20) * b + a * 2 * (y + 20)) / 100];
   }
   const plotPoint = ([x, y]) => [50 + (x + 40) / 80 * 540, 355 - (y + 40) / 80 * 320];
+  const randomStarts = () => $('starting-point').value === 'random';
   function drawGradient() {
     const canvas = $('gradient'), ctx = canvas.getContext('2d');
+    hitMaps.gradient.clear();
     if (!terrain) {
       terrain = document.createElement('canvas'); terrain.width = 640; terrain.height = 410;
       const background = terrain.getContext('2d');
@@ -112,11 +172,12 @@
       ctx.fillStyle = '#fbfcfa'; ctx.fillRect(x - 60, y + 10, 120, 21);
       ctx.fillStyle = '#175e4e'; ctx.fillText(label, x, y + 25);
     }
-    const trails = students.length ? students : [{path: [$('starting-point').value.split(',').map(Number)], color: '#a74420'}];
+    const trails = students.length ? students : randomStarts() ? [] : [{path: [$('starting-point').value.split(',').map(Number)], color: '#a74420'}];
     for (const student of trails) {
       ctx.strokeStyle = student.color; ctx.lineWidth = 2; ctx.beginPath();
       student.path.forEach((point, index) => {
         const [x, y] = plotPoint(point);
+        if (student.id !== undefined) addHit('gradient', x, y, student.id, `${index === 0 ? 'Start' : `Step ${index}`} · (${point[0].toFixed(2)}, ${point[1].toFixed(2)})`);
         if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
@@ -128,6 +189,9 @@
     }
   }
   function updateGradientResult() {
+    if (!students.length && randomStarts()) {
+      $('metric').textContent = '—'; $('result-note').textContent = 'Fresh random starts across x, y ∈ [−35, 35] on every simulation.'; return;
+    }
     const paths = students.length ? students.map(s => s.path) : [[$('starting-point').value.split(',').map(Number)]];
     const mean = paths.reduce((sum, path) => sum + objective(...path.at(-1)), 0) / paths.length;
     $('metric').textContent = mean.toLocaleString(undefined, {maximumFractionDigits: 2});
@@ -142,12 +206,14 @@
   }
   function runGradient() {
     beginSimulation();
-    const start = $('starting-point').value.split(',').map(Number);
     students.forEach(student => {
-      // Keep the first student at the chosen point; spread classmates nearby.
-      const radius = student.id === 0 ? 0 : 2 + 6 * Math.sqrt(student.id / students.length);
-      const angle = student.id * 2.399963;
-      student.path = [[start[0] + radius * Math.cos(angle), start[1] + radius * Math.sin(angle)]];
+      if (randomStarts()) {
+        student.path = [[Math.random() * 70 - 35, Math.random() * 70 - 35]];
+      } else {
+        const start = $('starting-point').value.split(',').map(Number);
+        const radius = 8 * Math.sqrt(Math.random()), angle = Math.random() * Math.PI * 2;
+        student.path = [[start[0] + radius * Math.cos(angle), start[1] + radius * Math.sin(angle)]];
+      }
     });
     const rate = Number($('learning-rate').value);
     drawGradient(); updateGradientResult();
@@ -176,6 +242,7 @@
   }
   function drawConvergence() {
     const svg = $('convergence'); svg.replaceChildren();
+    hitMaps.convergence.clear();
     const values = [...estimates.map(p => p.value), ...students.flatMap(s => (s.estimates || []).map(p => p.value))];
     const low = Math.min(2.8, ...values), high = Math.max(3.5, ...values);
     const y = value => 95 - (value - low) / (high - low) * 65;
@@ -190,11 +257,13 @@
     addText(450, 120, `${maxSamples.toLocaleString()} samples`);
     students.forEach(student => {
       if (!student.estimates?.length) return;
+      student.estimates.forEach(p => addHit('convergence', 50 + p.count * students.length / maxSamples * 540, y(p.value), student.id, `${p.count} samples · π ≈ ${p.value.toFixed(4)}`));
       svg.append(svgElement('polyline', {
         points: student.estimates.map(p => `${50 + p.count * students.length / maxSamples * 540},${y(p.value)}`).join(' '),
         fill: 'none', stroke: student.color, 'stroke-width': 1, opacity: .5,
       }));
     });
+    estimates.forEach(p => addHit('convergence', 50 + p.count / maxSamples * 540, y(p.value), null, `${p.count} total samples · π ≈ ${p.value.toFixed(4)}`));
     if (estimates.length) svg.append(svgElement('polyline', {
       points: estimates.map(p => `${50 + p.count / maxSamples * 540},${y(p.value)}`).join(' '),
       fill: 'none', stroke: '#175e4e', 'stroke-width': 3,
@@ -214,12 +283,14 @@
     // Append only new points so even 50 × 2,000 samples stay responsive.
     for (let i = plottedPoints; i < points.length; i++) {
       const p = points[i];
+      addHit('monte', cx + p.x * radius, cy - p.y * radius, p.studentId, `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}) · ${p.inside ? 'inside' : 'outside'} circle`);
       ctx.fillStyle = p.inside ? '#24775c' : '#bd7048';
       ctx.beginPath(); ctx.arc(cx + p.x * radius, cy - p.y * radius, 1.6, 0, Math.PI * 2); ctx.fill();
     }
     plottedPoints = points.length;
   }
   function reset() {
+    hideTooltip(); Object.values(hitMaps).forEach(map => map.clear());
     stop(); points = []; inside = 0; estimates = []; students = []; plottedPoints = 0;
     $('student-results').replaceChildren(); $('student-results').hidden = true;
     updateButton();
@@ -241,7 +312,7 @@
         if (student.id && (student.id + current) % 3 === 0) children.reverse();
         pending.push(...(bfs ? children : children.reverse()));
       }
-      const marker = svgElement('circle', {id: `marker-${student.id}`, r: 5, fill: student.color, stroke: '#fff', 'stroke-width': 1.5});
+      const marker = svgElement('circle', {id: `marker-${student.id}`, 'data-student-id': student.id, r: 5, fill: student.color, stroke: '#fff', 'stroke-width': 1.5});
       const title = svgElement('title', {}); title.textContent = `Student ${student.id + 1}`; marker.append(title);
       $('graph').append(marker);
     });
@@ -282,7 +353,7 @@
         if (student.done) return;
         for (let n = 0; n < 40 && student.count < perStudent; n++) {
           const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
-          const p = {x, y, inside: x * x + y * y <= 1};
+          const p = {x, y, inside: x * x + y * y <= 1, studentId: student.id};
           points.push(p); student.count++;
           if (p.inside) { inside++; student.inside++; }
         }
@@ -307,7 +378,7 @@
     });
     const descriptions = {
       graph: ['ALGORITHMS / GRAPH THEORY', 'Find your way through.', 'Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.', 'Students finished'],
-      gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Students start near the selected point. Compare their colored paths toward the two minima of the starter lab’s objective.', 'Mean objective f(x, y)'],
+      gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Start students randomly across the landscape, or focus on one area. Hover over their colored paths to see who reaches each minimum.', 'Mean objective f(x, y)'],
       monte: ['PROBABILITY / RANDOM SAMPLING', 'Find π in the randomness.', 'Each student samples random points. Pool their results to estimate π, and compare individual estimates with the whole class.', 'Class estimate of π'],
     };
     ['demo-category', 'demo-title', 'demo-description', 'metric-label'].forEach((id, index) => {
@@ -346,6 +417,19 @@
   $('samples').addEventListener('change', reset);
   $('starting-point').addEventListener('change', reset);
   $('learning-rate').addEventListener('change', reset);
+  for (const id of ['graph', 'gradient', 'monte', 'convergence']) {
+    const element = $(id);
+    for (const type of ['pointermove', 'pointerdown', 'click']) {
+      element.addEventListener(type, event => {
+        hover = {element, event: {clientX: event.clientX, clientY: event.clientY}};
+        refreshTooltip();
+      });
+    }
+    element.addEventListener('pointerleave', hideTooltip);
+  }
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hideTooltip(); });
+  window.addEventListener('scroll', hideTooltip, {passive: true});
+  window.addEventListener('resize', hideTooltip);
   document.querySelectorAll('[data-experiment]').forEach(link => {
     const preview = Object.keys(experimentNames).find(name => experimentNames[name] === link.dataset.experiment);
     link.href = '#playground';
