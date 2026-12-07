@@ -2,7 +2,7 @@
 
 Public demo website for **LEAP — Live Experiments for Active Pedagogy**.
 
-The site is plain HTML, CSS, and JavaScript in `site/`. It includes working browser previews of breadth-first/depth-first graph search and Monte Carlo π estimation, an experiment gallery, and setup instructions. The previews do not call a LEAP server or record student data.
+The site is plain HTML, CSS, and JavaScript in `site/`. It includes working browser previews of breadth-first/depth-first graph search, gradient descent on the starter lab’s two-basin objective, and Monte Carlo π estimation with a convergence chart, an experiment gallery, and setup instructions. The previews do not call a LEAP server or record student data.
 
 ## Preview locally
 
@@ -14,7 +14,7 @@ Open http://localhost:8080. No package installation or build is needed. Google F
 
 ## Connect the live lab
 
-Set `labUrl` in `site/config.js` to the public HTTPS URL of the LEAP server on Google Cloud. This enables the live-lab link and sends the three experiment cards to their actual dashboards. Until configured, cards link to the corresponding source directories.
+Set `labUrl` in `site/config.js` to the public HTTPS URL of the LEAP server on Google Cloud. This enables an “Open live experiment” link for the selected preview. The three experiment cards open their browser visualizations. Without JavaScript, the cards fall back to the corresponding source directories.
 
 The browser previews always run locally. Full experiments open on the LEAP host, keeping its login, registration, and same-origin API behavior intact. No cross-origin admin cookies or CORS configuration is needed for these links.
 
@@ -70,4 +70,6 @@ node --check site/app.js
 node --check site/config.js
 ```
 
-In a browser, check both traversal strategies, reset during a run, switching experiments during a run, cumulative Monte Carlo samples, keyboard tabs, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.
+In a browser, check both traversal strategies, the gradient’s local and global basins and all learning rates, reset during a run, switching experiments during a run, cumulative Monte Carlo samples and convergence, keyboard tabs, experiment cards, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.
+
+The website’s starter-lab quickstart omits `leap init`: the cloned lab already contains its metadata and experiments, and `leap run` prepares dependencies and prompts for missing admin credentials in an interactive terminal. Creating a new lab from an empty directory still requires initialization.
