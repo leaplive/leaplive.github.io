@@ -59,9 +59,13 @@ Robot research and a plan preceded implementation, as requested. Sources: AIMA f
 
 The robot grid now defaults to one large grid (A* initially), with buttons to inspect the other strategies without resetting searches and an optional side-by-side comparison. Setup controls are more compact. Added a wheeled robot glyph, goal flag, dashed start ring, terrain patterns, a visual legend, a contrasting route, 2× canvas resolution, and separate metric tiles. Browser visual verification is still blocked by unavailable browser access.
 
+## Deployment check after visual update
+
+Public HTTP checks after commit `57be255` returned 200 for `/`, `/site/`, `/site/robot-demo.js`, and `/site/styles.css`. The root contains the redirect, and the deployed HTML, JavaScript, and CSS contain the new strategy-view controls. The earlier 404 is resolved. Browser access is still unavailable, so this verifies publication and asset availability, not rendered appearance or browser interaction.
+
 ## Outstanding work
 
-1. Check https://leaplive.github.io/ again after the redirect push. Verify deployment and redirect. If still unavailable, inspect the actual Pages source and Actions error using authenticated access; ask for the exact error only when access remains unavailable. Avoid repeatedly treating a successful push as a successful deployment.
+1. Public deployment is verified by HTTP checks; visually verify the redirect and robot demo when browser access becomes available. Do not repeat the earlier claim that the site still returns 404 without fresh evidence.
 2. Replace the placeholder logo with the official LEAP logo. The user explicitly objected to the invented green L/arrow mark and favicon. The official asset is still unidentified; a local path or URL was requested but not provided. `../LEAP2/leapicon.jpg` is an architecture illustration, `../LEAP2/banner.svg` and `../LEAP/banner.svg` are README banners, and `../starterlab/assets/icon.png` is an ANRG logo. None was confirmed as the intended LEAP logo. Do not substitute or claim completion without the correct asset.
 3. Deploy/connect the original LEAP backend on Google Cloud if continuing the full live-demo objective. No project, region, or live lab URL has been supplied. No cloud deployment has occurred.
 4. Visually verify desktop/mobile layouts when browser access becomes available.
