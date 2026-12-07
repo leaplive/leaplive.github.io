@@ -10,19 +10,65 @@
   <title>LEAP — Live Experiments for Active Pedagogy</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="demo-layout.css">
   <script src="config.js" defer></script>
   <script src="robot-search.js" defer></script>
   <script src="robot-demo.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="demo-layout.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="header wrap">
     <a class="brand" href="#" aria-label="LEAP home"><span class="brand-mark" aria-hidden="true">L<span>↗</span></span>LEAP</a>
-    <nav aria-label="Main navigation"><a href="#playground">Try it</a><a href="#experiments">Experiments</a><a href="#how-it-works">How it works</a><a class="nav-source" href="https://github.com/leaplive/LEAP2">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="#playground">Demos</a><a href="#about">About LEAP ↓</a><a class="nav-source" href="https://github.com/leaplive/LEAP2">GitHub <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main">
-    <section class="hero wrap">
+    <section id="playground" class="section wrap" aria-label="Interactive LEAP demos">
+      <div class="playground">
+        <div class="playground-top"><div role="tablist" aria-label="Choose an experiment"><button id="graph-tab" role="tab" aria-selected="true" aria-controls="demo-panel" data-demo="graph">Graph search</button><button id="gradient-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="gradient">Gradient descent</button><button id="monte-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="monte">Monte Carlo</button><button id="robot-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="robot">Robot path planning</button></div><button id="settings-toggle" class="settings-toggle" aria-expanded="false" aria-controls="demo-settings">Settings</button></div>
+        <div class="demo-body" id="demo-panel" role="tabpanel" aria-labelledby="graph-tab">
+          <div class="demo-controls" id="demo-settings"><button id="settings-close" class="text-button">Close settings</button><p class="eyebrow" id="demo-category">ALGORITHMS / GRAPH THEORY</p><h3 id="demo-title">Find your way through.</h3><p id="demo-description">Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.</p>
+            <div id="graph-options"><label for="algorithm">Search strategy</label><select id="algorithm"><option value="bfs">Breadth-first search</option><option value="dfs">Depth-first search</option></select></div>
+            <div id="gradient-options" hidden>
+              <label for="starting-point">Initialization</label><select id="starting-point"><option value="random" selected>Random across landscape</option><option value="0,30">Upper slope · (0, 30)</option><option value="-30,-25">Lower basin · (−30, −25)</option><option value="-10,10">Between basins · (−10, 10)</option><option value="30,0">Right slope · (30, 0)</option></select>
+              <label for="learning-rate">Learning rate</label><select id="learning-rate"><option value="0.00005">0.00005 · small steps</option><option value="0.0001">0.0001 · medium steps</option><option value="0.0002" selected>0.0002 · larger steps</option></select>
+            </div>
+            <div id="monte-options" hidden><label for="samples">Points per student</label><select id="samples"><option value="100">100 points</option><option value="500" selected>500 points</option><option value="2000">2,000 points</option></select></div>
+            <div id="robot-options" hidden>
+              <label for="robot-algorithm">Planning strategy</label><select id="robot-algorithm"><option value="compare">Compare all three</option><option value="greedy">Greedy best-first · f = h</option><option value="dijkstra">Dijkstra · f = g</option><option value="astar">A* · f = g + h</option></select>
+              <label for="robot-preset">Grid</label><select id="robot-preset"><option value="weighted">Expensive shortcut</option><option value="wall">Wall with a distant gap</option><option value="open">Open floor</option><option value="unreachable">Unreachable goal</option></select>
+              <label for="robot-tool">Grid tool · before simulation</label><select id="robot-tool"><option value="inspect">Inspect cells</option><option value="wall">Place wall</option><option value="rough">Place rough terrain · cost 5</option><option value="floor">Clear to floor · cost 1</option><option value="start">Move focused student's start</option><option value="goal">Move focused student's goal</option></select>
+            </div>
+            <div id="robot-extra" hidden>
+              <div class="robot-toolbar">
+                <div><label for="robot-student">Focus on</label><select id="robot-student"></select></div>
+                <div><label for="robot-speed">Search steps per frame</label><select id="robot-speed"><option value="1">1 · slow</option><option value="5" selected>5 · medium</option><option value="20">20 · fast</option></select></div>
+                <label class="robot-check"><input id="robot-heat" type="checkbox"> Class exploration heatmap</label><label class="robot-check"><input id="robot-compare" type="checkbox"> Show grids side by side</label>
+              </div>
+              <p id="robot-cell" class="robot-cell" role="status"></p>
+              <p class="robot-explainer">Four directions. Floor costs 1; rough terrain costs 5 to enter. Dashed ring = start; flag = goal. The robot plans first, then drives its route. Switch strategy above to inspect the same student’s other searches. All algorithms receive the same grid and task for each student; students navigate independently.</p>
+              <details class="robot-explainer"><summary>What are we comparing?</summary><p>Greedy best-first prioritizes estimated distance h and can take an expensive route. Dijkstra prioritizes cost so far g. A* combines g + h. Here h is Manhattan distance, a consistent lower bound with these movement costs, so Dijkstra and A* find a cheapest route. Their expansion counts depend on the map and tie order.</p><p>Expanded counts states whose neighbors were examined (excluding the goal). Peak frontier counts distinct waiting states. Animation speed is not algorithm runtime. A dark class heatmap cell was expanded by more students; the route and frontier still belong to the focused student.</p><p>Based on <a href="https://aima.cs.berkeley.edu/algorithms.pdf">Russell and Norvig’s AIMA best-first search</a> and <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games’ grid-search explanation</a>. This preview is browser-only; it is not yet a starter-lab backend experiment.</p></details>
+            </div>
+          </div>
+          <div class="visualization"><div id="point-tooltip" role="tooltip" hidden></div><div id="robot" hidden>
+              <div class="robot-viewbar"><div><span class="robot-view-label">Inspect a strategy</span><div id="robot-views" class="robot-views" role="group" aria-label="Displayed planning strategy"></div></div><div class="robot-playback"><button id="robot-pause" class="button secondary" disabled>Pause</button><button id="robot-step" class="button secondary" disabled>Single step</button></div></div>
+              <div class="robot-key" aria-label="Grid legend"><span><i class="key-wall"></i>Wall</span><span><i class="key-rough"></i>Terrain · cost 5</span><span><i class="key-explored"></i>Explored</span><span><i class="key-frontier"></i>Frontier</span><span><i class="key-current"></i>Current</span><span><i class="key-route"></i>Route</span></div>
+              <div id="robot-grids" class="robot-grids"></div>
+            </div><div id="plot-stage"><svg id="graph" viewBox="0 0 640 370" role="img" aria-label="A tree with fifteen nodes, starting at node A"></svg><canvas id="gradient" width="640" height="410" hidden aria-label="Objective-function landscape with one colored descent path per simulated student. Both minima are labeled; coordinates and objective value appear alongside the chart."></canvas><canvas id="monte" width="640" height="370" hidden aria-label="Random points inside and outside a unit circle; numerical estimate appears alongside the chart"></canvas><svg id="convergence" viewBox="0 0 640 130" hidden role="img" aria-label="Monte Carlo estimate of pi against total samples, with a reference line at pi"></svg></div><div class="chart-legend" id="legend"><span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span></div></div>
+        </div>
+        <div class="demo-commandbar">
+            <div class="student-control"><label for="student-count">Number of students</label><select id="student-count"><option value="1">1 student</option><option value="5">5 students</option><option value="10" selected>10 students</option><option value="25">25 students</option><option value="50">50 students</option></select></div>
+            <div class="demo-actions"><button class="button primary" id="run">Simulate 10 students</button><button class="text-button" id="reset">Reset</button></div>
+            <div class="result" role="status" aria-live="polite"><span id="metric-label">Students finished</span><strong id="metric">0 <small>/ 10</small></strong><p id="result-note">Ready when you are.</p></div>
+        </div>
+        <div class="demo-bottom"><span>Simulated students · hover or tap to inspect</span><button id="activity-toggle" class="text-button" aria-expanded="false" aria-controls="activity-panel">Student activity</button><a id="live-lab" hidden>Open live lab</a><a href="#about">About LEAP ↓</a></div>
+        <div id="activity-panel" hidden><button id="activity-close" class="text-button">Close activity</button><ul id="student-results" class="student-results" aria-label="Simulated student activity" hidden></ul></div>
+      </div>
+      <noscript><p class="notice">Enable JavaScript to run these interactive previews. Documentation and setup instructions below remain available.</p></noscript>
+    </section>
+
+    <section id="about" class="hero wrap">
       <div class="hero-copy">
         <p class="eyebrow">LIVE EXPERIMENTS FOR ACTIVE PEDAGOGY</p>
         <h1>Make learning<br>an <em>experiment.</em></h1>
@@ -47,48 +93,6 @@
     </section>
     <div class="language-strip"><div class="wrap"><span>ONE LAB. YOUR LANGUAGE.</span><p>Python <i>/</i> JavaScript <i>/</i> Julia <i>/</i> C <i>/</i> C++</p><a href="https://github.com/leaplive/LEAP2/blob/main/docs/CLIENTS.md">Explore the clients</a></div></div>
 
-    <section id="playground" class="section wrap">
-      <div class="section-heading"><div><p class="eyebrow">LESS WATCHING. MORE DOING.</p><h2>Meet your next “aha.”</h2></div><p>Choose a class size. Simulate their experiments.<br>Watch the idea take shape.</p></div>
-      <div class="playground">
-        <div class="playground-top"><div role="tablist" aria-label="Choose an experiment"><button id="graph-tab" role="tab" aria-selected="true" aria-controls="demo-panel" data-demo="graph">Graph search</button><button id="gradient-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="gradient">Gradient descent</button><button id="monte-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="monte">Monte Carlo</button><button id="robot-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="robot">Robot path planning</button></div><span class="preview-label">Interactive demos · no setup</span></div>
-        <div class="demo-body" id="demo-panel" role="tabpanel" aria-labelledby="graph-tab">
-          <div class="demo-controls"><p class="eyebrow" id="demo-category">ALGORITHMS / GRAPH THEORY</p><h3 id="demo-title">Find your way through.</h3><p id="demo-description">Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.</p>
-            <div id="graph-options"><label for="algorithm">Search strategy</label><select id="algorithm"><option value="bfs">Breadth-first search</option><option value="dfs">Depth-first search</option></select></div>
-            <div id="gradient-options" hidden>
-              <label for="starting-point">Initialization</label><select id="starting-point"><option value="random" selected>Random across landscape</option><option value="0,30">Upper slope · (0, 30)</option><option value="-30,-25">Lower basin · (−30, −25)</option><option value="-10,10">Between basins · (−10, 10)</option><option value="30,0">Right slope · (30, 0)</option></select>
-              <label for="learning-rate">Learning rate</label><select id="learning-rate"><option value="0.00005">0.00005 · small steps</option><option value="0.0001">0.0001 · medium steps</option><option value="0.0002" selected>0.0002 · larger steps</option></select>
-            </div>
-            <div id="monte-options" hidden><label for="samples">Points per student</label><select id="samples"><option value="100">100 points</option><option value="500" selected>500 points</option><option value="2000">2,000 points</option></select></div>
-            <div class="student-control"><label for="student-count">Number of students</label><select id="student-count"><option value="1">1 student</option><option value="5">5 students</option><option value="10" selected>10 students</option><option value="25">25 students</option><option value="50">50 students</option></select></div>
-            <div id="robot-options" hidden>
-              <label for="robot-algorithm">Planning strategy</label><select id="robot-algorithm"><option value="compare">Compare all three</option><option value="greedy">Greedy best-first · f = h</option><option value="dijkstra">Dijkstra · f = g</option><option value="astar">A* · f = g + h</option></select>
-              <label for="robot-preset">Grid</label><select id="robot-preset"><option value="weighted">Expensive shortcut</option><option value="wall">Wall with a distant gap</option><option value="open">Open floor</option><option value="unreachable">Unreachable goal</option></select>
-              <label for="robot-tool">Grid tool · before simulation</label><select id="robot-tool"><option value="inspect">Inspect cells</option><option value="wall">Place wall</option><option value="rough">Place rough terrain · cost 5</option><option value="floor">Clear to floor · cost 1</option><option value="start">Move focused student's start</option><option value="goal">Move focused student's goal</option></select>
-            </div>
-            <div class="demo-actions"><button class="button primary" id="run">Simulate 10 students</button><button class="text-button" id="reset">Reset</button></div>
-            <div class="result" role="status" aria-live="polite"><span id="metric-label">Students finished</span><strong id="metric">0 <small>/ 10</small></strong><p id="result-note">Ready when you are.</p></div>
-          </div>
-          <div class="visualization"><div id="point-tooltip" role="tooltip" hidden></div><div id="robot" hidden>
-              <div class="robot-toolbar">
-                <div><label for="robot-student">Focus on</label><select id="robot-student"></select></div>
-                <div><label for="robot-speed">Search steps per frame</label><select id="robot-speed"><option value="1">1 · slow</option><option value="5" selected>5 · medium</option><option value="20">20 · fast</option></select></div>
-                <button id="robot-pause" class="button secondary" disabled>Pause</button><button id="robot-step" class="button secondary" disabled>Single step</button>
-                <label class="robot-check"><input id="robot-heat" type="checkbox"> Class exploration heatmap</label>
-              </div>
-              <div class="robot-viewbar"><div><span class="robot-view-label">Inspect a strategy</span><div id="robot-views" class="robot-views" role="group" aria-label="Displayed planning strategy"></div></div><label class="robot-check"><input id="robot-compare" type="checkbox"> Show grids side by side</label></div>
-              <div class="robot-key" aria-label="Grid legend"><span><i class="key-wall"></i>Wall</span><span><i class="key-rough"></i>Terrain · cost 5</span><span><i class="key-explored"></i>Explored</span><span><i class="key-frontier"></i>Frontier</span><span><i class="key-current"></i>Current</span><span><i class="key-route"></i>Route</span></div>
-              <div id="robot-grids" class="robot-grids"></div>
-              <p id="robot-cell" class="robot-cell" role="status"></p>
-              <p class="robot-explainer">Four directions. Floor costs 1; rough terrain costs 5 to enter. Dashed ring = start; flag = goal. The robot plans first, then drives its route. Switch strategy above to inspect the same student’s other searches. All algorithms receive the same grid and task for each student; students navigate independently.</p>
-              <details class="robot-explainer"><summary>What are we comparing?</summary><p>Greedy best-first prioritizes estimated distance h and can take an expensive route. Dijkstra prioritizes cost so far g. A* combines g + h. Here h is Manhattan distance, a consistent lower bound with these movement costs, so Dijkstra and A* find a cheapest route. Their expansion counts depend on the map and tie order.</p><p>Expanded counts states whose neighbors were examined (excluding the goal). Peak frontier counts distinct waiting states. Animation speed is not algorithm runtime. A dark class heatmap cell was expanded by more students; the route and frontier still belong to the focused student.</p><p>Based on <a href="https://aima.cs.berkeley.edu/algorithms.pdf">Russell and Norvig’s AIMA best-first search</a> and <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games’ grid-search explanation</a>. This preview is browser-only; it is not yet a starter-lab backend experiment.</p></details>
-            </div><svg id="graph" viewBox="0 0 640 370" role="img" aria-label="A tree with fifteen nodes, starting at node A"></svg><canvas id="gradient" width="640" height="410" hidden aria-label="Objective-function landscape with one colored descent path per simulated student. Both minima are labeled; coordinates and objective value appear alongside the chart."></canvas><canvas id="monte" width="640" height="370" hidden aria-label="Random points inside and outside a unit circle; numerical estimate appears alongside the chart"></canvas><svg id="convergence" viewBox="0 0 640 130" hidden role="img" aria-label="Monte Carlo estimate of pi against total samples, with a reference line at pi"></svg><div class="chart-legend" id="legend"><span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span></div></div>
-        </div>
-        <p class="hover-hint">Hover or tap a point to identify its simulated student. Overlapping points show all nearby students.</p>
-        <ul id="student-results" class="student-results" aria-label="Simulated student activity" hidden></ul>
-        <div class="playground-foot"><span>Try these demos directly in your browser with simulated students. For real classroom experiments, the LEAP platform runs your Python functions and records student activity.</span><a id="live-lab" hidden>Open live lab</a></div>
-      </div>
-      <noscript><p class="notice">Enable JavaScript to run these interactive previews. Documentation and setup instructions below remain available.</p></noscript>
-    </section>
 
     <section id="experiments" class="section wrap experiments-section">
       <div class="section-heading"><div><p class="eyebrow">A STARTING POINT FOR CURIOSITY</p><h2>A lab for the lesson.</h2></div><a class="text-link" href="https://github.com/leaplive/starterlab">Explore the starter lab</a></div>

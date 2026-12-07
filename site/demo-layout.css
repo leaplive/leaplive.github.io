@@ -1,0 +1,132 @@
+/* The first screen is a complete demo workspace. Marketing content follows. */
+html{scroll-padding-top:0}
+.header.wrap{height:52px;width:calc(100% - 32px);max-width:none}
+.header .brand{font-size:1.25rem;gap:8px}
+.header .brand-mark{width:27px;height:30px;font-size:20px}
+.header nav{font-size:.8rem;gap:20px}
+.header nav a:nth-child(2){display:inline}
+#playground{width:100%;max-width:none;height:calc(100vh - 52px);height:calc(100dvh - 52px);padding:0 12px 12px;min-height:0;scroll-margin:0}
+#playground .playground{height:100%;display:flex;flex-direction:column;position:relative;min-width:0;min-height:0}
+#playground .playground-top{flex:none;min-height:46px;padding:0 14px;flex-wrap:nowrap;gap:10px}
+#playground [role=tablist]{flex:1;min-width:0;flex-wrap:nowrap;gap:20px;overflow-x:auto;scrollbar-width:thin}
+#playground [role=tablist] button{flex:none;white-space:nowrap;font-size:.82rem;padding:12px 0 10px}
+#playground .settings-toggle{display:none;border:1px solid #bdcec3;border-radius:5px;padding:6px 10px;font-size:.8rem;white-space:nowrap}
+#playground .demo-body{display:grid;grid-template-columns:230px minmax(0,1fr);flex:1;min-height:0;position:relative;overflow:hidden}
+#playground .demo-controls{display:block;min-height:0;padding:18px;border-right:1px solid var(--border);border-bottom:0;overflow-y:auto;overscroll-behavior:contain;background:#f8faf7}
+#settings-close{display:none}
+#playground #demo-category{font-size:.6rem;letter-spacing:.7px;margin:0 0 8px}
+#playground #demo-title{font-size:1rem;margin:0 0 8px}
+#playground #demo-description{font-size:.8rem;line-height:1.5;margin:0 0 18px}
+#playground #robot-options{display:block}
+#playground #robot-options label{margin:14px 0 6px}
+#playground label{font-size:.75rem}
+#playground select{font-size:.8rem;padding:8px 28px 8px 9px}
+#playground .visualization{min-height:0;min-width:0;padding:12px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#plot-stage{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#playground #graph,#playground #gradient,#playground #monte,#playground #convergence{flex:none;max-width:100%;max-height:100%;margin:0;padding:0;border:0}
+#playground .chart-legend{flex:none;font-size:.7rem;gap:14px;padding:5px 0 0;flex-wrap:wrap}
+#playground .demo-commandbar{display:flex;align-items:center;gap:18px;padding:10px 16px;background:#fff;border-top:1px solid var(--border);flex:none;min-width:0}
+#playground .student-control{flex:none;margin:0;width:145px}
+#playground .student-control label{margin:0 0 3px}
+#playground .demo-actions{flex:none;display:flex;margin:0;gap:12px;flex-wrap:nowrap}
+#playground .demo-actions .button{min-height:40px;font-size:.85rem}
+#playground .result{border:0;border-left:1px solid var(--border);padding:0 0 0 18px;min-width:0;display:grid;grid-template-columns:auto auto;gap:0 10px;align-items:center;margin-left:auto}
+#playground .result strong{font:600 1.35rem var(--sans);line-height:1.3;overflow-wrap:anywhere}
+#playground .result>span{font-size:.7rem}
+#playground .result p{grid-column:1/-1;font-size:.7rem;max-height:2.8em;overflow-y:auto;line-height:1.4;margin:2px 0 0}
+#playground .demo-bottom{display:flex;align-items:center;gap:18px;min-width:0;padding:5px 16px;border-top:1px solid var(--border);font-size:.7rem;color:var(--muted);flex:none}
+#playground .demo-bottom>span{margin-right:auto}
+#playground .demo-bottom a,#playground .demo-bottom button{font-size:.7rem;white-space:nowrap}
+#activity-panel{position:absolute;z-index:5;inset:auto 12px 12px;max-height:65%;overflow-y:auto;padding:12px;background:white;border:1px solid #bacdc0;border-radius:8px;box-shadow:0 8px 35px #163a3026}
+#activity-panel .student-results{max-height:none;padding:12px 0;border:0}
+#playground #robot{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
+#playground .robot-toolbar{display:flex;gap:10px;margin:18px 0 0;align-items:end}
+#playground .robot-toolbar>div{min-width:0;max-width:none;flex-basis:100%}
+#playground .robot-check{font-size:.72rem;margin:0;line-height:1.4}
+#playground .robot-viewbar{flex:none;display:flex;flex-direction:row;align-items:center;gap:12px;margin:0}
+#playground .robot-view-label{display:none}
+#playground .robot-views{gap:5px;flex-wrap:nowrap}
+#playground .robot-views button{padding:6px 10px;font-size:.75rem;white-space:nowrap}
+#playground .robot-playback{display:flex;gap:6px;flex:none}
+#playground .robot-playback .button{min-height:30px;padding:5px 9px;font-size:.7rem}
+#playground .robot-key{flex:none;margin:0;gap:5px 12px;font-size:.65rem}
+#playground .robot-grids{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+#playground .robot-grids.is-comparing{grid-template-columns:repeat(3,minmax(0,1fr))}
+#playground .robot-card{height:100%;min-height:0;min-width:0;max-width:none;display:flex;flex-direction:column;margin:0}
+#playground .robot-card-heading{flex:none;padding:7px 12px;flex-wrap:nowrap}
+#playground .robot-card h4{font-size:.8rem}
+#playground .robot-formula{font-size:.7rem;padding:2px 6px}
+#playground .robot-map{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;min-width:0;overflow:hidden;background:#edf2f2}
+#playground .robot-map canvas{flex:none;max-width:100%;max-height:100%;border:0}
+#playground .robot-stats{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;padding:7px 12px}
+#playground .robot-phase{font-size:.7rem}
+#playground .robot-metric{font-size:.65rem}
+#playground .robot-metric strong{font-size:1.15rem}
+#playground .robot-grids.is-comparing .robot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#playground .robot-cell{min-height:0;padding:10px;font-size:.72rem;margin:16px 0}
+#playground .robot-explainer{font-size:.72rem}
+@media(max-width:1000px){
+  #playground .demo-body{grid-template-columns:210px minmax(0,1fr)}
+  #playground .robot-viewbar{align-items:start;flex-direction:column;gap:5px}
+  #playground .robot-grids.is-comparing{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  #playground .robot-grids.is-comparing .robot-card{display:grid;grid-template-columns:minmax(0,1fr) 125px;grid-template-rows:auto minmax(0,1fr)}
+  #playground .robot-grids.is-comparing .robot-card-heading{grid-column:1;grid-row:1;padding:3px 8px}
+  #playground .robot-grids.is-comparing .robot-map{grid-column:1;grid-row:2}
+  #playground .robot-grids.is-comparing .robot-stats{grid-column:2;grid-row:1/3;padding:6px;gap:2px;border-left:1px solid var(--border);border-top:0;align-content:center}
+}
+@media(max-width:760px),(max-height:560px){
+  .header.wrap{height:44px;width:calc(100% - 24px)}
+  .header .brand{font-size:1.1rem}.header .brand-mark{width:23px;height:25px;font-size:18px}
+  .header nav{gap:14px;font-size:.75rem}.header .nav-source{display:none}
+  #playground{height:calc(100vh - 44px);height:calc(100dvh - 44px);padding:0 6px 6px}
+  #playground .playground-top{min-height:40px;padding:0 8px;gap:10px}
+  #playground [role=tablist]{gap:15px}
+  #playground [role=tablist] button{font-size:.75rem;padding:10px 0 8px}
+  #playground .settings-toggle{display:block}
+  #playground .demo-body{grid-template-columns:minmax(0,1fr)}
+  #playground .demo-controls{position:absolute;z-index:4;inset:0 auto 0 0;width:min(320px,100%);box-shadow:8px 0 24px #153a3029;visibility:hidden;transform:translateX(-105%);padding:14px}
+  #playground.settings-open .demo-controls{visibility:visible;transform:none}
+  #settings-close{display:block;margin:0 0 12px auto}
+  #playground .visualization{padding:8px}
+  #playground .demo-commandbar{gap:10px;padding:8px 10px;flex-wrap:wrap}
+  #playground .student-control{width:115px}
+  #playground .student-control label{font-size:.65rem}
+  #playground .demo-actions{flex:1;justify-content:flex-end;gap:10px}
+  #playground .demo-actions .button{padding:8px 12px;font-size:.8rem;min-height:38px}
+  #playground .result{flex-basis:100%;margin:0;padding:4px 0 0;border:0;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:nowrap}
+  #playground .result strong{font-size:1rem;flex:none}
+  #playground .result p{flex:1;font-size:.65rem;max-height:2.8em;margin:0}
+  #playground .demo-bottom{padding:3px 10px;gap:12px}
+  #playground .demo-bottom>span{display:none}
+  #playground .demo-bottom>a:last-child{margin-left:auto}
+  #playground .robot-viewbar{flex-direction:row;align-items:center}
+  #playground .robot-viewbar>.robot-check{max-width:105px;font-size:.65rem}
+  #playground .robot-key{font-size:.6rem;gap:4px 10px}
+}
+@media(max-width:450px){
+  #playground .robot-viewbar{flex-wrap:wrap;gap:5px}
+  #playground .robot-viewbar>.robot-check{max-width:none}
+  #playground .robot-views button{font-size:.7rem;padding:5px 8px}
+  #playground .robot-card-heading{padding:5px 8px}
+  #playground .robot-stats{padding:6px 8px;gap:3px 8px}
+  #playground .robot-metric strong{font-size:1rem}
+  #playground .demo-actions .button{padding:8px;font-size:.75rem}
+  #playground .student-control{width:90px}
+}
+@media(max-height:560px){
+  #playground .demo-commandbar{flex-wrap:nowrap;padding:5px 10px}
+  #playground .result{flex:1;display:grid;grid-template-columns:auto auto;border:0;padding:0;gap:0 8px}
+  #playground .result p{display:none}
+  #playground .student-control label{display:none}
+  #playground .demo-actions{flex:none}
+  #playground .robot-viewbar{flex-direction:row}
+  #playground .robot-key{display:none}
+  #playground .robot-card-heading{padding:3px 8px}
+  #playground .robot-stats{display:flex;align-items:center;gap:12px;padding:3px 8px}
+  #playground .robot-phase{font-size:.65rem}
+  #playground .robot-metric{flex-direction:row;align-items:center;gap:4px;font-size:.6rem}
+  #playground .robot-metric strong{font-size:.8rem}
+  #playground .robot-grids.is-comparing{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+  #playground .robot-grids.is-comparing .robot-card{display:flex}
+  #playground .robot-grids.is-comparing .robot-stats{display:grid;grid-template-columns:1fr 1fr;border:0}
+}

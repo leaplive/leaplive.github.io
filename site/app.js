@@ -402,6 +402,9 @@
       $(`${name}-options`).hidden = mode !== name;
     }
     $('convergence').toggleAttribute('hidden', mode !== 'monte');
+    $('robot-extra').hidden = mode !== 'robot';
+    $('plot-stage').hidden = mode === 'robot';
+    $('playground').dataset.mode = mode;
     const legends = {
       graph: '<span>Colored dots = students</span><span class="chart-hint">Darker = more visits</span>',
       gradient: '<span><i class="legend-dot outside"></i>One path per student</span><span><i class="legend-dot pending"></i>Starting point</span>',

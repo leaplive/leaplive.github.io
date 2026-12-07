@@ -67,11 +67,14 @@ Reference: [Cloud Run container filesystem contract](https://docs.cloud.google.c
 
 ## Verification
 
+The playground is the first section and fills the viewport below the compact header. `site/demo-layout.css` overrides the editorial layout for this workspace; `site/demo-layout.js` uses ResizeObserver to fit the actual SVG/canvas dimensions. Keep aspect ratios intact for hover/tap mapping. On screens <=760px wide or <=560px tall, settings become a drawer; class activity appears in an on-demand panel. Check portrait and landscape, opening panels, all demo tabs, and the single/comparison robot views. The remaining editorial content is below the workspace.
+
 ```sh
 node --check site/app.js
 node --check site/config.js
 node --check site/robot-search.js
 node --check site/robot-demo.js
+node --check site/demo-layout.js
 node --test tests/robot-search.cjs
 ```
 

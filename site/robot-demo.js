@@ -59,7 +59,8 @@
         canvas.tabIndex = 0; canvas.setAttribute('aria-label', `${names[algorithm]} grid. Arrow keys select cells; Enter applies the selected tool. Cell details appear below.`);
         canvas.setAttribute('aria-describedby', 'robot-cell');
         const stats = document.createElement('p'); stats.className = 'robot-stats';
-        card.append(heading, canvas, stats); $('robot-grids').append(card);
+        const map = document.createElement('div'); map.className = 'robot-map'; map.append(canvas);
+        card.append(heading, map, stats); $('robot-grids').append(card);
         const panel = {algorithm, canvas, stats, card, view}; panels.push(panel);
         const locate = event => {
           const rect = canvas.getBoundingClientRect();
