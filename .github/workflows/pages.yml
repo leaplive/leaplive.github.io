@@ -19,9 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+      - name: Prepare website
+        run: |
+          mkdir -p _pages
+          cp index.html .nojekyll _pages/
+          cp -R site _pages/site
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: _pages
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

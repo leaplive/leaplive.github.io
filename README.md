@@ -23,4 +23,4 @@ Installing LEAP is optional for website visitors. A shared public demo connected
 
 ## Website maintenance
 
-Site source lives in `site/`. GitHub Actions publishes that directory to GitHub Pages. See the [maintainer notes](deploy/README.md) for publishing, local development, and implementation details.
+Site source lives in `site/`. The root `index.html` automatically redirects visitors to `site/`. GitHub Actions publishes the redirect and website together. See the [maintainer notes](deploy/README.md) for publishing, local development, and implementation details.

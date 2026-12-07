@@ -2,7 +2,7 @@
 
 These notes are for maintainers of `leaplive.github.io`. Visitors use the demos directly in their browser and do not need these setup or deployment steps. This repository is the public website for the existing LEAP platform, not a separate server product.
 
-Run the commands below from the repository root. The standard publishing target is GitHub Pages, using `.github/workflows/pages.yml`. Its artifact contains the contents of `site/`, so `site/index.html` is served at `/`; the repository itself does not need a root-level `index.html`. In the repository's **Settings → Pages**, the publishing source must be **GitHub Actions**, rather than `main / (root)`.
+Run the commands below from the repository root. The standard publishing target is GitHub Pages, using `.github/workflows/pages.yml`. Its artifact contains the root redirect (`index.html`), `.nojekyll`, and the `site/` directory. Visitors arriving at `/` automatically go to `/site/`. In the repository's **Settings → Pages**, select **GitHub Actions** for this workflow. The root redirect also works when publishing directly from `main / (root)`.
 
 The current demos simulate student activity in the visitor's browser. A shared demo backed by the original LEAP runtime on Google Cloud is a separate, unfinished deployment step. The existing Dockerfile is only an optional way for maintainers to serve these static files elsewhere.
 
@@ -40,7 +40,7 @@ The local repository uses branch `main` and remote `git@github.com:leaplive/leap
 3. In the repository's **Settings → Pages**, choose **GitHub Actions** as the source.
 4. Run the **Deploy website** workflow from the Actions tab if the initial push occurred before Pages was enabled.
 
-The workflow uploads only `site/`, not deployment instructions or repository metadata. No `CNAME` file is needed for the default `github.io` address.
+The workflow stages only the root redirect, `.nojekyll`, and `site/` in its artifact, excluding deployment instructions and repository metadata. No `CNAME` file is needed for the default `github.io` address.
 
 ## Host this static site on Google Cloud instead
 
