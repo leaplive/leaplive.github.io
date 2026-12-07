@@ -290,11 +290,12 @@
     plottedPoints = points.length;
   }
   function reset() {
+    robotDemo.reset();
     hideTooltip(); Object.values(hitMaps).forEach(map => map.clear());
     stop(); points = []; inside = 0; estimates = []; students = []; plottedPoints = 0;
     $('student-results').replaceChildren(); $('student-results').hidden = true;
     updateButton();
-    $('metric').innerHTML = mode === 'graph' ? `0 <small>/ ${studentCount()}</small>` : '—';
+    $('metric').innerHTML = mode === 'graph' || mode === 'robot' ? `0 <small>/ ${studentCount()}</small>` : '—';
     $('result-note').textContent = 'Ready when you are.';
     drawGraph(); drawMonte();
     if (mode === 'monte') drawConvergence();
@@ -370,6 +371,16 @@
     }, 30);
   }
   const tabs = Array.from(document.querySelectorAll('[data-demo]'));
+  const robotDemo = window.createRobotDemo({
+    count: studentCount, onReset: reset,
+    onProgress: (members, complete) => {
+      $('metric').innerHTML = `${members.filter(s => s.done).length} <small>/ ${members.length}</small>`;
+      $('result-note').textContent = complete ? 'Finished. Compare path costs and expanded states for each student.' : 'Planning independently, then replaying each route.';
+      updateStudents();
+      if (complete) stop();
+    },
+  });
+  function runRobot() { beginSimulation(); robotDemo.start(students); }
   function selectMode(next) {
     mode = next;
     tabs.forEach(tab => {
@@ -380,6 +391,7 @@
       graph: ['ALGORITHMS / GRAPH THEORY', 'Find your way through.', 'Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.', 'Students finished'],
       gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Start students randomly across the landscape, or focus on one area. Hover over their colored paths to see who reaches each minimum.', 'Mean objective f(x, y)'],
       monte: ['PROBABILITY / RANDOM SAMPLING', 'Find π in the randomness.', 'Each student samples random points. Pool their results to estimate π, and compare individual estimates with the whole class.', 'Class estimate of π'],
+      robot: ['ARTIFICIAL INTELLIGENCE / SEARCH', 'Plan first. Then move.', 'Give each student a robot and a route to plan. Compare how cost and a distance heuristic change the search.', 'Students finished'],
     };
     ['demo-category', 'demo-title', 'demo-description', 'metric-label'].forEach((id, index) => {
       $(id).textContent = descriptions[mode][index];
@@ -394,9 +406,11 @@
       graph: '<span>Colored dots = students</span><span class="chart-hint">Darker = more visits</span>',
       gradient: '<span><i class="legend-dot outside"></i>One path per student</span><span><i class="legend-dot pending"></i>Starting point</span>',
       monte: '<span><i class="legend-dot visited"></i>Inside circle</span><span><i class="legend-dot outside"></i>Outside circle</span><span class="chart-hint">π ≈ 3.14159</span>',
+      robot: '<span>Green = expanded</span><span>Gold outline = frontier</span><span>Purple outline = current</span><span>Dot = student’s robot</span>',
     };
     $('legend').innerHTML = legends[mode];
-    if (liveBase) $('live-lab').href = new URL(`exp/${experimentNames[mode]}/ui/dashboard.html`, liveBase).href;
+    $('live-lab').hidden = !liveBase || mode === 'robot';
+    if (liveBase && mode !== 'robot') $('live-lab').href = new URL(`exp/${experimentNames[mode]}/ui/dashboard.html`, liveBase).href;
     reset();
   }
   tabs.forEach((tab, index) => {
@@ -410,7 +424,8 @@
       if (next) { event.preventDefault(); selectMode(next.dataset.demo); next.focus(); }
     });
   });
-  $('run').addEventListener('click', () => ({graph: runGraph, gradient: runGradient, monte: runMonte})[mode]());
+  $('run').addEventListener('click', () => ({graph: runGraph, gradient: runGradient, monte: runMonte, robot: runRobot})[mode]());
+  $('robot-gallery-link').addEventListener('click', () => { selectMode('robot'); $('robot-tab').focus({preventScroll: true}); });
   $('reset').addEventListener('click', reset);
   $('algorithm').addEventListener('change', reset);
   $('student-count').addEventListener('change', reset);

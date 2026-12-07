@@ -30,3 +30,31 @@
 #point-tooltip{position:fixed;z-index:100;pointer-events:none;max-width:min(420px,calc(100vw - 24px));padding:10px 13px;border:1px solid #d2ded5;border-radius:6px;background:#fff;color:var(--ink);box-shadow:0 5px 22px #10271b26;font-size:.875rem;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .hover-hint{margin:0;padding:10px 22px;border-top:1px solid var(--border);font-size:.8rem;color:var(--muted);background:#f8faf7}
 #graph,#gradient,#monte,#convergence{cursor:crosshair}
+/* Robot comparison uses the full stage to keep all three grids readable. */
+.demo-body:has(#robot:not([hidden])){display:block}
+.demo-body:has(#robot:not([hidden])) .demo-controls{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;border-right:0;border-bottom:1px solid var(--border)}
+.demo-body:has(#robot:not([hidden])) .demo-controls>.eyebrow,
+.demo-body:has(#robot:not([hidden])) .demo-controls>h3,
+.demo-body:has(#robot:not([hidden])) .demo-controls>p{grid-column:1/-1}
+.demo-body:has(#robot:not([hidden])) .result{grid-column:2;grid-row:5/7;border-left:0;border-top:1px solid var(--border);padding:15px 0}
+#robot-options{grid-column:1;grid-row:4/7}
+#robot-options label:not(:first-child){margin-top:12px}
+.demo-body:has(#robot:not([hidden])) .student-control{grid-column:2;grid-row:4;margin:0 0 16px}
+.demo-body:has(#robot:not([hidden])) .demo-actions{grid-column:1/-1;grid-row:7;margin-bottom:0}
+.robot-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:5px 0 22px}
+.robot-toolbar>div{min-width:140px;flex:1}
+.robot-toolbar .button{font-size:.8rem;min-height:39px;padding:8px 12px}
+.robot-check{display:flex;align-items:center;gap:7px;font-weight:400;margin:0 0 9px}
+.robot-grids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.robot-grids:has(>section:only-child){grid-template-columns:minmax(0,650px);justify-content:center}
+.robot-card{min-width:0;background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.robot-card h4{margin:0;padding:12px;font-size:.85rem;font-weight:600;border-bottom:1px solid var(--border)}
+.robot-card canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.robot-stats{white-space:pre-line;font-size:.8rem;line-height:1.7;padding:10px 12px;margin:0;border-top:1px solid var(--border)}
+.robot-cell{min-height:64px;padding:12px 15px;margin:16px 0;background:#f0f5ef;border-radius:4px;font-size:.8rem;white-space:pre-line;overflow-wrap:anywhere}
+.robot-explainer{font-size:.8rem;line-height:1.7;color:var(--muted);margin:12px 0}
+.robot-explainer a{text-decoration:underline;color:var(--green)}
+.robot-explainer summary{cursor:pointer;font-weight:600;color:var(--green)}
+.demo-body:has(#robot:not([hidden])) .chart-legend{flex-wrap:wrap;gap:10px 20px}
+@media(max-width:850px){.robot-grids{grid-template-columns:1fr}.robot-card{max-width:600px;width:100%;margin:auto}}
+@media(max-width:500px){.demo-body:has(#robot:not([hidden])) .demo-controls{display:block}.demo-body:has(#robot:not([hidden])) .student-control{margin-top:16px}.demo-body:has(#robot:not([hidden])) .demo-actions{margin-block:16px}.robot-check{width:100%}}

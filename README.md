@@ -2,7 +2,7 @@
 
 Public demo website for **LEAP — Live Experiments for Active Pedagogy**.
 
-The site is plain HTML, CSS, and JavaScript in `site/`. It includes working browser previews of breadth-first/depth-first graph search, gradient descent on the starter lab’s two-basin objective, and Monte Carlo π estimation with a convergence chart, an experiment gallery, and setup instructions. The previews do not call a LEAP server or record student data.
+The site is plain HTML, CSS, and JavaScript in `site/`. It includes working browser previews of breadth-first/depth-first graph search, gradient descent on the starter lab’s two-basin objective, Monte Carlo π estimation with a convergence chart, and robot grid planning with Greedy best-first, Dijkstra, and A*. It also includes an experiment gallery and setup instructions. The previews do not call a LEAP server or record student data.
 
 ## Preview locally
 
@@ -68,6 +68,9 @@ Reference: [Cloud Run container filesystem contract](https://docs.cloud.google.c
 ```sh
 node --check site/app.js
 node --check site/config.js
+node --check site/robot-search.js
+node --check site/robot-demo.js
+node --test tests/robot-search.cjs
 ```
 
 In a browser, check both traversal strategies, the gradient’s local and global basins and all learning rates, reset during a run, switching experiments during a run, per-student Monte Carlo samples and class convergence, keyboard tabs, experiment cards, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.
@@ -79,3 +82,19 @@ The website’s starter-lab quickstart omits `leap init`: the cloned lab already
 Every preview uses the shared student-count selector (1, 5, 10, 25, or 50) and a “Simulate N students” button. Each click starts a fresh class simulation. Graph search varies valid neighbor orders and pacing, with colored student markers and aggregate node-visit shading. Gradient descent shows one colored path per student, with fresh random initial positions across [−35, 35]² by default (or within a selected local area); the metric is the class mean objective. Monte Carlo takes the selected number of points per student and displays individual and pooled estimates. Per-student progress appears beneath the plot. These are browser simulations, not real students or backend traffic.
 
 Hover or tap graph markers, GD trajectory points, Monte Carlo samples, or convergence-chart samples to see the simulated student name. Nearby overlapping activity groups names in one tooltip. Monte Carlo points retain their originating student; a spatial index keeps point inspection efficient for large classes. Random GD starts are independent, so the basin counts can vary between simulations.
+
+## Robot path planning
+
+The fourth tab compares Greedy best-first (`f = h`), Dijkstra / uniform-cost search (`f = g`), and A* (`f = g + h`). Its 20 × 15 grid uses four-direction movement, floor cost 1, rough-terrain cost 5, and impassable walls. Movement pays the cost of the destination cell; the start costs zero. Manhattan distance is consistent for this model. The search operates on a fully known static map with a point robot, without collision avoidance between students.
+
+Each student receives a reproducible start/goal pair, shared by all three strategies. Select one student to inspect their three searches, or toggle the class exploration heatmap. Comparison grids appear side by side on wider screens and stack on small screens. Hover or tap a cell for the student name, `g`, `h`, priority, and predecessor. The heatmap also lists students who expanded that cell. Arrow keys select cells and Enter applies the selected tool; details appear in the text readout.
+
+Choose open floor, a wall with a distant gap, an expensive shortcut, or an unreachable goal. Before simulating, edit walls/terrain or move the focused student's endpoints. Endpoints are kept walkable. Reset clears searches while retaining map edits; choosing a preset restores the map and endpoints. Changing the count preserves reproducible student tasks. Pause/resume, single-step, speed, and focus controls support inspecting the search. Each robot stays at its start during planning, then follows its completed route. Cost, route length, expansion operations, and peak distinct frontier size appear separately; animation time is not a runtime benchmark.
+
+The default Student 1 task illustrates the difference: Greedy follows a 17-step route costing 57, while Dijkstra and A* find a 23-step detour costing 23. No general claim is made that A* expands fewer states on every map. Equal-priority entries use insertion order; neighbors are considered right, down, left, up. The engine tracks best-known path costs, accepts cheaper paths, reopens improved states, ignores stale heap entries, and tests the goal on removal from the frontier. Search and rendering are separate files.
+
+Research and design were completed before implementation, using [AIMA's fourth-edition chapter outline](https://aima.cs.berkeley.edu/contents.html), [official best-first pseudocode (Figure 3.7)](https://aima.cs.berkeley.edu/algorithms.pdf), and [Red Blob Games' grid-search explanation](https://www.redblobgames.com/pathfinding/a-star/introduction.html). The scope deliberately distinguishes Greedy best-first from the general best-first framework that also includes Dijkstra and A*. Video inspiration considered included [Computerphile's A* explanation](https://www.youtube.com/watch?v=ySN5Wnu88nE) and [Sebastian Lague's A* introduction](https://www.youtube.com/watch?v=-L-WgKMFuhE); only indexed descriptions were reviewed, not full playback.
+
+The robot demo is currently browser-only. It has no corresponding starter-lab backend experiment, so the live experiment link stays hidden on this tab even when `labUrl` is configured.
+
+The dependency-free Node tests check weighted detours, route validity, unreachable and coincident endpoints, goal-test timing, and 200 seeded weighted maps against an independent shortest-path implementation. DOM integration checks also covered all class sizes, all algorithms, pause/step, map editing, cell attribution, and cancellation on reset/tab changes with canvas drawing mocked. Browser rendering remains to be visually verified because the browser host was unavailable during implementation.
