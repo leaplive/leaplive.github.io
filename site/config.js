@@ -1,3 +1,3 @@
-// Set this to the public HTTPS address of your LEAP lab on Google Cloud.
-// Leave empty to show repository links and browser-only previews.
+// Maintainers: optional link to a shared demo running the original LEAP backend.
+// Visitors can use every browser demo without this setting or any installation.
 window.LEAP_CONFIG = Object.freeze({ labUrl: "" });
