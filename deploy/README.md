@@ -103,3 +103,7 @@ Research and design were completed before implementation, using [AIMA's fourth-e
 The robot demo is currently browser-only. It has no corresponding starter-lab backend experiment, so the live experiment link stays hidden on this tab even when `labUrl` is configured.
 
 The dependency-free Node tests check weighted detours, route validity, unreachable and coincident endpoints, goal-test timing, and 200 seeded weighted maps against an independent shortest-path implementation. DOM integration checks also covered all class sizes, all algorithms, pause/step, map editing, cell attribution, and cancellation on reset/tab changes with canvas drawing mocked. Browser rendering remains to be visually verified because the browser host was unavailable during implementation.
+
+## Branding asset
+
+`site/assets/leap-logo.jpg` is an unchanged copy of the image published as the [LEAP GitHub organization](https://github.com/leaplive) avatar, retrieved from `https://avatars.githubusercontent.com/u/270190200?v=4`. It is used in the header, footer, and browser icon. The original file is a 302 × 302 JPEG; no redraw, cropping, or color changes were applied.

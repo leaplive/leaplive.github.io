@@ -2,7 +2,7 @@
 html{scroll-padding-top:0}
 .header.wrap{height:52px;width:calc(100% - 32px);max-width:none}
 .header .brand{font-size:1.25rem;gap:8px}
-.header .brand-mark{width:27px;height:30px;font-size:20px}
+
 .header nav{font-size:.8rem;gap:20px}
 .header nav a:nth-child(2){display:inline}
 #playground{width:100%;max-width:none;height:calc(100vh - 52px);height:calc(100dvh - 52px);padding:0 12px 12px;min-height:0;scroll-margin:0}
@@ -76,7 +76,7 @@ html{scroll-padding-top:0}
 }
 @media(max-width:760px),(max-height:560px){
   .header.wrap{height:44px;width:calc(100% - 24px)}
-  .header .brand{font-size:1.1rem}.header .brand-mark{width:23px;height:25px;font-size:18px}
+  .header .brand{font-size:1.1rem}
   .header nav{gap:14px;font-size:.75rem}.header .nav-source{display:none}
   #playground{height:calc(100vh - 44px);height:calc(100dvh - 44px);padding:0 6px 6px}
   #playground .playground-top{min-height:40px;padding:0 8px;gap:10px}
