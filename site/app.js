@@ -2,9 +2,37 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const ns = 'http://www.w3.org/2000/svg';
-  let mode = 'graph', timer = null, points = [], inside = 0, estimates = [], path = [];
+  let mode = 'graph', timer = null, points = [], inside = 0, estimates = [], students = [];
+  let plottedPoints = 0;
   let liveBase = null, terrain = null;
   const experimentNames = {graph: 'graph-search', gradient: 'gradient-descent-2d', monte: 'monte-carlo'};
+  const studentCount = () => Number($('student-count').value);
+  function updateButton() {
+    const count = studentCount();
+    $('run').textContent = `Simulate ${count} student${count === 1 ? '' : 's'}`;
+  }
+  function makeStudents() {
+    students = Array.from({length: studentCount()}, (_, id) => ({
+      id, color: `hsl(${(155 + id * 137.5) % 360} 58% 36%)`, done: false, detail: 'Ready',
+    }));
+    $('student-results').replaceChildren();
+    students.forEach(student => {
+      const item = document.createElement('li'); item.id = `student-${student.id}`;
+      item.style.setProperty('--student-color', student.color);
+      $('student-results').append(item);
+    });
+    $('student-results').hidden = false;
+    updateStudents();
+  }
+  function updateStudents() {
+    students.forEach(student => {
+      $(`student-${student.id}`).textContent = `Student ${student.id + 1} · ${student.detail}`;
+    });
+  }
+  function beginSimulation() {
+    reset(); makeStudents();
+    for (const id of ['run', 'student-count', 'algorithm', 'samples', 'starting-point', 'learning-rate']) $(id).disabled = true;
+  }
   const nodes = Array.from({length: 15}, (_, i) => {
     const depth = Math.floor(Math.log2(i + 1));
     const slot = i - (2 ** depth - 1);
@@ -38,6 +66,7 @@
     $('samples').disabled = false;
     $('starting-point').disabled = false;
     $('learning-rate').disabled = false;
+    $('student-count').disabled = false;
   }
   // Matches starterlab/experiments/gradient-descent-2d/funcs/gradient.py.
   function objective(x, y) {
@@ -83,126 +112,191 @@
       ctx.fillStyle = '#fbfcfa'; ctx.fillRect(x - 60, y + 10, 120, 21);
       ctx.fillStyle = '#175e4e'; ctx.fillText(label, x, y + 25);
     }
-    if (path.length) {
-      ctx.strokeStyle = '#a74420'; ctx.lineWidth = 2.5; ctx.beginPath();
-      path.forEach((point, index) => {
+    const trails = students.length ? students : [{path: [$('starting-point').value.split(',').map(Number)], color: '#a74420'}];
+    for (const student of trails) {
+      ctx.strokeStyle = student.color; ctx.lineWidth = 2; ctx.beginPath();
+      student.path.forEach((point, index) => {
         const [x, y] = plotPoint(point);
         if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
-      for (const [point, color] of [[path[0], '#fff'], [path[path.length - 1], '#a74420']]) {
+      for (const [point, color] of [[student.path[0], '#fff'], [student.path.at(-1), student.color]]) {
         const [x, y] = plotPoint(point);
-        ctx.fillStyle = color; ctx.strokeStyle = '#a74420';
-        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color; ctx.strokeStyle = student.color;
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
     }
   }
-  function updateGradientResult(message) {
-    const [x, y] = path[path.length - 1];
-    $('metric').textContent = objective(x, y).toLocaleString(undefined, {maximumFractionDigits: 2});
-    $('result-note').textContent = `${path.length - 1} steps · (${x.toFixed(2)}, ${y.toFixed(2)}). ${message}`;
+  function updateGradientResult() {
+    const paths = students.length ? students.map(s => s.path) : [[$('starting-point').value.split(',').map(Number)]];
+    const mean = paths.reduce((sum, path) => sum + objective(...path.at(-1)), 0) / paths.length;
+    $('metric').textContent = mean.toLocaleString(undefined, {maximumFractionDigits: 2});
+    if (!students.length) { $('result-note').textContent = 'Each student starts near the selected point.'; return; }
+    const global = students.filter(s => s.outcome === 'global').length;
+    const local = students.filter(s => s.outcome === 'local').length;
+    const limited = students.filter(s => s.outcome === 'limit').length;
+    const stopped = students.filter(s => s.outcome === 'outside').length;
+    const active = students.filter(s => !s.done).length;
+    $('result-note').textContent = `${global} at global minimum · ${local} at local minimum · ${active} exploring${limited ? ` · ${limited} reached step limit` : ''}${stopped ? ` · ${stopped} left plot` : ''}.`;
+    updateStudents();
   }
   function runGradient() {
-    reset();
-    $('run').disabled = true; $('starting-point').disabled = true; $('learning-rate').disabled = true;
+    beginSimulation();
+    const start = $('starting-point').value.split(',').map(Number);
+    students.forEach(student => {
+      // Keep the first student at the chosen point; spread classmates nearby.
+      const radius = student.id === 0 ? 0 : 2 + 6 * Math.sqrt(student.id / students.length);
+      const angle = student.id * 2.399963;
+      student.path = [[start[0] + radius * Math.cos(angle), start[1] + radius * Math.sin(angle)]];
+    });
     const rate = Number($('learning-rate').value);
+    drawGradient(); updateGradientResult();
     timer = setInterval(() => {
-      for (let i = 0; i < 5; i++) {
-        const [x, y] = path[path.length - 1], [dx, dy] = derivative(x, y);
-        if (Math.hypot(dx, dy) < .05 || path.length > 800) {
-          stop(); drawGradient();
-          updateGradientResult(Math.hypot(dx, dy) < .05 ? (x > 0 ? 'Reached the global minimum.' : 'Reached the local minimum.') : 'Step limit reached. Try a larger learning rate.');
-          return;
+      students.forEach(student => {
+        if (student.done) return;
+        for (let i = 0; i < 5; i++) {
+          const [x, y] = student.path.at(-1), [dx, dy] = derivative(x, y);
+          if (Math.hypot(dx, dy) < .05 || student.path.length > 800) {
+            student.done = true;
+            student.outcome = Math.hypot(dx, dy) < .05 ? (x > 0 ? 'global' : 'local') : 'limit';
+            student.detail = `${student.path.length - 1} steps · ${student.outcome === 'limit' ? 'step limit' : student.outcome + ' minimum'}`;
+            break;
+          }
+          const next = [x - rate * dx, y - rate * dy];
+          if (!next.every(v => Number.isFinite(v) && Math.abs(v) <= 40)) {
+            student.done = true; student.outcome = 'outside'; student.detail = 'Left plot; try smaller steps'; break;
+          }
+          student.path.push(next);
+          student.detail = `${student.path.length - 1} steps · f = ${objective(...next).toFixed(1)}`;
         }
-        const next = [x - rate * dx, y - rate * dy];
-        if (!next.every(v => Number.isFinite(v) && Math.abs(v) <= 40)) {
-          stop(); updateGradientResult('Step left the plotted area. Choose a smaller learning rate.'); return;
-        }
-        path.push(next);
-      }
-      drawGradient(); updateGradientResult('Following the negative gradient…');
+      });
+      drawGradient(); updateGradientResult();
+      if (students.every(s => s.done)) stop();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 35);
   }
   function drawConvergence() {
     const svg = $('convergence'); svg.replaceChildren();
-    const values = estimates.map(p => p.value);
+    const values = [...estimates.map(p => p.value), ...students.flatMap(s => (s.estimates || []).map(p => p.value))];
     const low = Math.min(2.8, ...values), high = Math.max(3.5, ...values);
     const y = value => 95 - (value - low) / (high - low) * 65;
-    const maxSamples = Math.max(500, points.length);
+    const maxSamples = Math.max(1, studentCount() * Number($('samples').value));
     svg.append(svgElement('line', {x1: 50, y1: y(Math.PI), x2: 590, y2: y(Math.PI), stroke: '#9a6349', 'stroke-dasharray': '5 4'}));
     const addText = (x, yy, text) => {
       const element = svgElement('text', {x, y: yy, fill: '#52675a', 'font-size': 13, 'font-family': 'system-ui'});
       element.textContent = text; svg.append(element);
     };
-    addText(50, 17, 'Estimate of π as samples accumulate');
+    addText(50, 17, 'Student estimates · bold green = whole class');
     addText(595, y(Math.PI) + 4, 'π'); addText(50, 120, '0');
     addText(450, 120, `${maxSamples.toLocaleString()} samples`);
+    students.forEach(student => {
+      if (!student.estimates?.length) return;
+      svg.append(svgElement('polyline', {
+        points: student.estimates.map(p => `${50 + p.count * students.length / maxSamples * 540},${y(p.value)}`).join(' '),
+        fill: 'none', stroke: student.color, 'stroke-width': 1, opacity: .5,
+      }));
+    });
     if (estimates.length) svg.append(svgElement('polyline', {
       points: estimates.map(p => `${50 + p.count / maxSamples * 540},${y(p.value)}`).join(' '),
-      fill: 'none', stroke: '#175e4e', 'stroke-width': 2,
+      fill: 'none', stroke: '#175e4e', 'stroke-width': 3,
     }));
   }
   function drawMonte() {
     const canvas = $('monte'), ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     const cx = 320, cy = 185, radius = 155;
-    ctx.fillStyle = '#f0f5f0';
-    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-    ctx.strokeStyle = '#a3bdac'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(cx - radius, cy - radius, radius * 2, radius * 2);
-    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
-    for (const p of points) {
-      ctx.fillStyle = p.inside ? '#24775c' : '#bd7048';
-      ctx.beginPath(); ctx.arc(cx + p.x * radius, cy - p.y * radius, 2, 0, Math.PI * 2); ctx.fill();
+    if (plottedPoints === 0) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f0f5f0';
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.strokeStyle = '#a3bdac'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
     }
+    // Append only new points so even 50 × 2,000 samples stay responsive.
+    for (let i = plottedPoints; i < points.length; i++) {
+      const p = points[i];
+      ctx.fillStyle = p.inside ? '#24775c' : '#bd7048';
+      ctx.beginPath(); ctx.arc(cx + p.x * radius, cy - p.y * radius, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    plottedPoints = points.length;
   }
   function reset() {
-    stop(); points = []; inside = 0; estimates = [];
-    path = [$('starting-point').value.split(',').map(Number)];
-    $('metric').innerHTML = mode === 'graph' ? '0 <small>/ 15</small>' : '—';
+    stop(); points = []; inside = 0; estimates = []; students = []; plottedPoints = 0;
+    $('student-results').replaceChildren(); $('student-results').hidden = true;
+    updateButton();
+    $('metric').innerHTML = mode === 'graph' ? `0 <small>/ ${studentCount()}</small>` : '—';
     $('result-note').textContent = 'Ready when you are.';
     drawGraph(); drawMonte();
     if (mode === 'monte') drawConvergence();
-    if (mode === 'gradient') { drawGradient(); updateGradientResult('Ready when you are.'); }
+    if (mode === 'gradient') { drawGradient(); updateGradientResult(); }
   }
   function runGraph() {
-    reset();
-    const pending = [0], order = [], bfs = $('algorithm').value === 'bfs';
-    while (pending.length) {
-      const current = bfs ? pending.shift() : pending.pop();
-      order.push(current);
-      const children = [current * 2 + 1, current * 2 + 2].filter(i => i < nodes.length);
-      pending.push(...(bfs ? children : children.reverse()));
-    }
-    $('run').disabled = true; $('algorithm').disabled = true;
-    let visited = 0;
+    beginSimulation();
+    const bfs = $('algorithm').value === 'bfs', visits = Array(15).fill(0);
+    students.forEach(student => {
+      const pending = [0]; student.order = []; student.visited = 0;
+      while (pending.length) {
+        const current = bfs ? pending.shift() : pending.pop(); student.order.push(current);
+        let children = [current * 2 + 1, current * 2 + 2].filter(i => i < nodes.length);
+        // Different valid neighbor orders give students distinct traversals.
+        if (student.id && (student.id + current) % 3 === 0) children.reverse();
+        pending.push(...(bfs ? children : children.reverse()));
+      }
+      const marker = svgElement('circle', {id: `marker-${student.id}`, r: 5, fill: student.color, stroke: '#fff', 'stroke-width': 1.5});
+      const title = svgElement('title', {}); title.textContent = `Student ${student.id + 1}`; marker.append(title);
+      $('graph').append(marker);
+    });
+    const positionMarker = (student, node) => {
+      const angle = student.id * 2.399963, radius = 25 + 4 * Math.floor(student.id / 12);
+      $(`marker-${student.id}`).setAttribute('cx', node.x + Math.cos(angle) * radius);
+      $(`marker-${student.id}`).setAttribute('cy', node.y + Math.sin(angle) * radius);
+    };
+    students.forEach(s => positionMarker(s, nodes[0]));
+    let tick = 0;
     timer = setInterval(() => {
-      const id = order[visited++];
-      $(`node-${id}`).classList.add('explored');
-      if (id) $(`edge-${id}`).classList.add('explored');
-      $('metric').innerHTML = `${visited} <small>/ 15</small>`;
-      if (visited === order.length) {
-        stop();
-        $('result-note').textContent = `Visit order: ${order.map(i => String.fromCharCode(65 + i)).join(' · ')}`;
-      } else $('result-note').textContent = `Exploring node ${String.fromCharCode(65 + id)}…`;
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 25 : 230);
+      tick++;
+      students.forEach(student => {
+        if (student.done || tick % (1 + student.id % 3) !== 0) return;
+        const id = student.order[student.visited++]; visits[id]++;
+        $(`node-${id}`).classList.add('explored');
+        const circle = $(`node-${id}`).querySelector('circle');
+        circle.style.fill = `hsl(155 45% ${85 - 55 * visits[id] / students.length}%)`;
+        $(`node-${id}`).querySelector('text').style.fill = visits[id] / students.length > .55 ? '#fff' : '#175e4e';
+        if (id) $(`edge-${id}`).classList.add('explored');
+        positionMarker(student, nodes[id]);
+        student.done = student.visited === student.order.length;
+        student.detail = student.done ? '15 / 15 nodes · finished' : `${student.visited} / 15 nodes · at ${String.fromCharCode(65 + id)}`;
+      });
+      const finished = students.filter(s => s.done).length;
+      $('metric').innerHTML = `${finished} <small>/ ${students.length}</small>`;
+      $('result-note').textContent = `${visits.reduce((sum, count) => sum + count, 0)} total node visits. Darker nodes have been explored by more students.`;
+      updateStudents();
+      if (finished === students.length) stop();
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 100);
   }
   function runMonte() {
-    if (points.length >= 10000) reset();
-    const target = Math.min(points.length + Number($('samples').value), 10000);
-    $('run').disabled = true; $('samples').disabled = true;
+    beginSimulation();
+    const perStudent = Number($('samples').value);
+    students.forEach(student => { student.count = 0; student.inside = 0; student.estimates = []; });
     timer = setInterval(() => {
-      for (let n = 0; n < 40 && points.length < target; n++) {
-        const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
-        const p = {x, y, inside: x * x + y * y <= 1};
-        points.push(p); if (p.inside) inside++;
-      }
+      students.forEach(student => {
+        if (student.done) return;
+        for (let n = 0; n < 40 && student.count < perStudent; n++) {
+          const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
+          const p = {x, y, inside: x * x + y * y <= 1};
+          points.push(p); student.count++;
+          if (p.inside) { inside++; student.inside++; }
+        }
+        const value = 4 * student.inside / student.count;
+        student.estimates.push({count: student.count, value});
+        student.done = student.count === perStudent;
+        student.detail = `${student.count.toLocaleString()} points · π ≈ ${value.toFixed(3)}`;
+      });
       estimates.push({count: points.length, value: 4 * inside / points.length});
-      drawMonte(); drawConvergence();
+      drawMonte(); drawConvergence(); updateStudents();
       $('metric').textContent = (4 * inside / points.length).toFixed(4);
-      $('result-note').textContent = `${inside.toLocaleString()} inside / ${points.length.toLocaleString()} points × 4${points.length === 10000 ? '. Next run starts fresh.' : ''}`;
-      if (points.length >= target) stop();
-    }, 25);
+      $('result-note').textContent = `${students.length} students × ${perStudent.toLocaleString()} points each · ${points.length.toLocaleString()} / ${(students.length * perStudent).toLocaleString()} sampled. Class estimate = 4 × inside / total.`;
+      if (students.every(s => s.done)) stop();
+    }, 30);
   }
   const tabs = Array.from(document.querySelectorAll('[data-demo]'));
   function selectMode(next) {
@@ -212,11 +306,11 @@
       tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
     });
     const descriptions = {
-      graph: ['ALGORITHMS / GRAPH THEORY', 'Find your way through.', 'Breadth first or depth first? Explore the same graph and see how the order changes.', 'Nodes explored', 'Run search'],
-      gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Explore the starter lab’s two-basin objective. Change the starting point or step size and watch the path approach a minimum.', 'Objective f(x, y)', 'Run descent'],
-      monte: ['PROBABILITY / RANDOM SAMPLING', 'Find π in the randomness.', 'Drop points into a square. The fraction inside its circle estimates π. Watch the estimate fluctuate as samples accumulate.', 'Estimate of π', 'Sample points'],
+      graph: ['ALGORITHMS / GRAPH THEORY', 'Find your way through.', 'Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.', 'Students finished'],
+      gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Students start near the selected point. Compare their colored paths toward the two minima of the starter lab’s objective.', 'Mean objective f(x, y)'],
+      monte: ['PROBABILITY / RANDOM SAMPLING', 'Find π in the randomness.', 'Each student samples random points. Pool their results to estimate π, and compare individual estimates with the whole class.', 'Class estimate of π'],
     };
-    ['demo-category', 'demo-title', 'demo-description', 'metric-label', 'run'].forEach((id, index) => {
+    ['demo-category', 'demo-title', 'demo-description', 'metric-label'].forEach((id, index) => {
       $(id).textContent = descriptions[mode][index];
     });
     $('demo-panel').setAttribute('aria-labelledby', `${mode}-tab`);
@@ -226,8 +320,8 @@
     }
     $('convergence').toggleAttribute('hidden', mode !== 'monte');
     const legends = {
-      graph: '<span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span>',
-      gradient: '<span><i class="legend-dot outside"></i>Descent path</span><span><i class="legend-dot pending"></i>Starting point</span>',
+      graph: '<span>Colored dots = students</span><span class="chart-hint">Darker = more visits</span>',
+      gradient: '<span><i class="legend-dot outside"></i>One path per student</span><span><i class="legend-dot pending"></i>Starting point</span>',
       monte: '<span><i class="legend-dot visited"></i>Inside circle</span><span><i class="legend-dot outside"></i>Outside circle</span><span class="chart-hint">π ≈ 3.14159</span>',
     };
     $('legend').innerHTML = legends[mode];
@@ -248,6 +342,8 @@
   $('run').addEventListener('click', () => ({graph: runGraph, gradient: runGradient, monte: runMonte})[mode]());
   $('reset').addEventListener('click', reset);
   $('algorithm').addEventListener('change', reset);
+  $('student-count').addEventListener('change', reset);
+  $('samples').addEventListener('change', reset);
   $('starting-point').addEventListener('change', reset);
   $('learning-rate').addEventListener('change', reset);
   document.querySelectorAll('[data-experiment]').forEach(link => {
@@ -280,5 +376,5 @@
       $('live-lab').textContent = 'Open live experiment'; $('live-lab').hidden = false;
     } catch (error) { console.warn('LEAP lab URL is invalid:', error.message); }
   }
-  reset();
+  selectMode('graph');
 })();

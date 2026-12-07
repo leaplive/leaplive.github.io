@@ -70,6 +70,10 @@ node --check site/app.js
 node --check site/config.js
 ```
 
-In a browser, check both traversal strategies, the gradient’s local and global basins and all learning rates, reset during a run, switching experiments during a run, cumulative Monte Carlo samples and convergence, keyboard tabs, experiment cards, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.
+In a browser, check both traversal strategies, the gradient’s local and global basins and all learning rates, reset during a run, switching experiments during a run, per-student Monte Carlo samples and class convergence, keyboard tabs, experiment cards, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.
 
 The website’s starter-lab quickstart omits `leap init`: the cloned lab already contains its metadata and experiments, and `leap run` prepares dependencies and prompts for missing admin credentials in an interactive terminal. Creating a new lab from an empty directory still requires initialization.
+
+## Simulated classrooms
+
+Every preview uses the shared student-count selector (1, 5, 10, 25, or 50) and a “Simulate N students” button. Each click starts a fresh class simulation. Graph search varies valid neighbor orders and pacing, with colored student markers and aggregate node-visit shading. Gradient descent shows one colored path per student, starting near the selected point; the metric is the class mean objective. Monte Carlo takes the selected number of points per student and displays individual and pooled estimates. Per-student progress appears beneath the plot. These are browser simulations, not real students or backend traffic.
