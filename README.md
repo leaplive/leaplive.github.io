@@ -1,0 +1,73 @@
+# leaplive.github.io
+
+Public demo website for **LEAP — Live Experiments for Active Pedagogy**.
+
+The site is plain HTML, CSS, and JavaScript in `site/`. It includes working browser previews of breadth-first/depth-first graph search and Monte Carlo π estimation, an experiment gallery, and setup instructions. The previews do not call a LEAP server or record student data.
+
+## Preview locally
+
+```sh
+python3 -m http.server 8080 --directory site --bind 127.0.0.1
+```
+
+Open http://localhost:8080. No package installation or build is needed. Google Fonts is optional; system fonts are used when unavailable.
+
+## Connect the live lab
+
+Set `labUrl` in `site/config.js` to the public HTTPS URL of the LEAP server on Google Cloud. This enables the live-lab link and sends the three experiment cards to their actual dashboards. Until configured, cards link to the corresponding source directories.
+
+The browser previews always run locally. Full experiments open on the LEAP host, keeping its login, registration, and same-origin API behavior intact. No cross-origin admin cookies or CORS configuration is needed for these links.
+
+## Hosting and the GitHub address
+
+`https://leaplive.github.io` is an organization GitHub Pages address. GitHub controls its DNS; it cannot be pointed at Google Cloud as if it were a purchased domain. Use:
+
+- **GitHub Pages:** this public website at `https://leaplive.github.io`.
+- **Google Cloud:** the running Python LEAP lab at its own HTTPS address, linked through `site/config.js`.
+
+If the entire website must run on Google Cloud, deploy it using the container below and use the Cloud service address or a custom domain you own. A GitHub Pages landing page can still link visitors there.
+
+Reference: [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+
+## Publish to GitHub Pages
+
+The local repository uses branch `main` and remote `https://github.com/leaplive/leaplive.github.io.git`.
+
+1. Authenticate Git with an account allowed to push to the repository.
+2. Push `main`: `git push -u origin main`.
+3. In the repository's **Settings → Pages**, choose **GitHub Actions** as the source.
+4. Run the **Deploy website** workflow from the Actions tab if the initial push occurred before Pages was enabled.
+
+The workflow uploads only `site/`, not deployment instructions or repository metadata. No `CNAME` file is needed for the default `github.io` address.
+
+## Host this static site on Google Cloud instead
+
+`Dockerfile` serves only `site/`, with nginx listening on port 8080. It is compatible with Cloud Run:
+
+```sh
+gcloud run deploy leap-demo-site \
+  --source . \
+  --project YOUR_PROJECT_ID \
+  --region YOUR_REGION \
+  --port 8080 \
+  --allow-unauthenticated
+```
+
+Replace the project and region explicitly. The command builds and deploys the static website; it does **not** deploy the LEAP Python backend. Cloud APIs, billing, and deployment permissions must be configured in that project.
+
+## Hosting the LEAP backend
+
+The current LEAP runtime uses per-experiment DuckDB files and process-local state. For a persistent classroom demo, a single Google Compute Engine VM with persistent disk and one LEAP server process fits that model. Install LEAP and the starter lab, configure a strong admin password and a stable session secret, and put the server behind HTTPS. Registration settings must match the intended public-demo experience.
+
+Do not assume a normal Cloud Run container preserves those databases: its writable filesystem is ephemeral, and separate instances have separate local state. A disposable Cloud Run backend needs an explicitly designed reset/storage policy. This repository does not provision cloud resources or change the existing LEAP repositories.
+
+Reference: [Cloud Run container filesystem contract](https://docs.cloud.google.com/run/docs/container-contract#file_system).
+
+## Verification
+
+```sh
+node --check site/app.js
+node --check site/config.js
+```
+
+In a browser, check both traversal strategies, reset during a run, switching experiments during a run, cumulative Monte Carlo samples, keyboard tabs, copying commands, and narrow-screen layout. Configure a real `labUrl` to verify remote dashboards once the backend is available.

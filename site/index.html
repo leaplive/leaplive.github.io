@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#175e4e">
+  <meta name="description" content="LEAP turns Python functions into shared classroom experiments. Explore graph search and Monte Carlo sampling, then bring a live lab to your students.">
+  <meta property="og:title" content="LEAP — Make learning an experiment">
+  <meta property="og:description" content="Live Experiments for Active Pedagogy. Write a function. Open a lab. See learning happen.">
+  <title>LEAP — Live Experiments for Active Pedagogy</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header wrap">
+    <a class="brand" href="#" aria-label="LEAP home"><span class="brand-mark" aria-hidden="true">L<span>↗</span></span>LEAP</a>
+    <nav aria-label="Main navigation"><a href="#playground">Try it</a><a href="#experiments">Experiments</a><a href="#how-it-works">How it works</a><a class="nav-source" href="https://github.com/leaplive/LEAP2">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow">LIVE EXPERIMENTS FOR ACTIVE PEDAGOGY</p>
+        <h1>Make learning<br>an <em>experiment.</em></h1>
+        <p class="lede">A little Python. A room full of possibilities. Turn functions into shared experiments students can explore, question, and make their own.</p>
+        <div class="actions"><a class="button primary" href="#playground">Try an experiment</a><a class="button secondary" href="#get-started">Bring LEAP to your class</a></div>
+        <p class="hero-note">Open source · Python-powered · Built for the classroom</p>
+      </div>
+      <div class="hero-art" aria-label="Illustration of code becoming a classroom visualization">
+        <div class="art-heading"><span>THE CLASSROOM, CONNECTED</span><span class="small-tag">LEAP</span></div>
+        <div class="code-slip"><div class="window-label"><span class="code-dot"></span> experiment.py</div><pre><span class="syntax">def</span> square(x: float):
+    <span class="syntax">return</span> x * x</pre></div>
+        <div class="connection" aria-hidden="true"><span></span><span></span><span></span></div>
+        <svg class="hero-plot" viewBox="0 0 420 220" role="img" aria-label="Illustrative plot of the square function with samples at different inputs">
+          <g stroke="#d7e3dc" stroke-width="1"><path d="M40 25V190H395M40 145H395M40 100H395M40 55H395M110 25V190M180 25V190M250 25V190M320 25V190M390 25V190"/></g>
+          <path d="M52 40 Q220 338 388 40" fill="none" stroke="#1a6b5a" stroke-width="3"/>
+          <g fill="#1a6b5a" stroke="#f5f9f6" stroke-width="4"><circle cx="94" cy="105" r="7"/><circle cx="178" cy="180" r="7"/><circle cx="262" cy="180" r="7"/><circle cx="346" cy="105" r="7"/></g>
+          <circle cx="304" cy="152" r="8" fill="#c4653a" stroke="#f5f9f6" stroke-width="4"/>
+          <g fill="#576b62" font-family="monospace" font-size="12"><text x="32" y="209">−4</text><text x="216" y="209">0</text><text x="386" y="209">4</text><text x="13" y="58">16</text></g>
+        </svg>
+        <div class="art-foot"><span>One function. Many ways to learn.</span><span class="mono">f(x) = x²</span></div>
+      </div>
+    </section>
+    <div class="language-strip"><div class="wrap"><span>ONE LAB. YOUR LANGUAGE.</span><p>Python <i>/</i> JavaScript <i>/</i> Julia <i>/</i> C <i>/</i> C++</p><a href="https://github.com/leaplive/LEAP2/blob/main/docs/CLIENTS.md">Explore the clients</a></div></div>
+
+    <section id="playground" class="section wrap">
+      <div class="section-heading"><div><p class="eyebrow">LESS WATCHING. MORE DOING.</p><h2>Meet your next “aha.”</h2></div><p>Change the approach. Run the experiment.<br>Watch the idea take shape.</p></div>
+      <div class="playground">
+        <div class="playground-top"><div role="tablist" aria-label="Choose an experiment"><button id="graph-tab" role="tab" aria-selected="true" aria-controls="demo-panel" data-demo="graph">Graph search</button><button id="monte-tab" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo="monte">Monte Carlo</button></div><span class="preview-label">Interactive browser preview</span></div>
+        <div class="demo-body" id="demo-panel" role="tabpanel" aria-labelledby="graph-tab">
+          <div class="demo-controls"><p class="eyebrow" id="demo-category">ALGORITHMS / GRAPH THEORY</p><h3 id="demo-title">Find your way through.</h3><p id="demo-description">Breadth first or depth first? Explore the same graph and see how the order changes.</p>
+            <div id="graph-options"><label for="algorithm">Search strategy</label><select id="algorithm"><option value="bfs">Breadth-first search</option><option value="dfs">Depth-first search</option></select></div>
+            <div id="monte-options" hidden><label for="samples">Points per run</label><select id="samples"><option value="100">100 points</option><option value="500" selected>500 points</option><option value="2000">2,000 points</option></select></div>
+            <div class="demo-actions"><button class="button primary" id="run">Run search</button><button class="text-button" id="reset">Reset</button></div>
+            <div class="result" role="status" aria-live="polite"><span id="metric-label">Nodes explored</span><strong id="metric">0 <small>/ 15</small></strong><p id="result-note">Ready when you are.</p></div>
+          </div>
+          <div class="visualization"><svg id="graph" viewBox="0 0 640 370" role="img" aria-label="A tree with fifteen nodes, starting at node A"></svg><canvas id="monte" width="640" height="370" hidden aria-label="Random points inside and outside a unit circle; numerical estimate appears alongside the chart"></canvas><div class="chart-legend" id="legend"><span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span></div></div>
+        </div>
+        <div class="playground-foot"><span>These previews run in your browser. A live LEAP lab runs Python on the server and records student calls.</span><a id="live-lab" hidden>Open live lab</a></div>
+      </div>
+      <noscript><p class="notice">Enable JavaScript to run these interactive previews. Documentation and setup instructions below remain available.</p></noscript>
+    </section>
+
+    <section id="experiments" class="section wrap experiments-section">
+      <div class="section-heading"><div><p class="eyebrow">A STARTING POINT FOR CURIOSITY</p><h2>A lab for the lesson.</h2></div><a class="text-link" href="https://github.com/leaplive/starterlab">Explore the starter lab</a></div>
+      <div class="experiment-grid">
+        <a class="experiment-card" data-experiment="graph-search" href="https://github.com/leaplive/starterlab/tree/main/experiments/graph-search"><div class="mini-art graph-mini" aria-hidden="true"><svg viewBox="0 0 300 120"><path d="M150 25L65 75M150 25L235 75M65 75L25 110M65 75L105 110M235 75L195 110M235 75L275 110"/><g><circle cx="150" cy="25" r="9"/><circle cx="65" cy="75" r="9"/><circle cx="235" cy="75" r="9"/><circle cx="25" cy="110" r="6"/><circle cx="105" cy="110" r="6"/><circle cx="195" cy="110" r="6"/><circle cx="275" cy="110" r="6"/></g></svg></div><p class="eyebrow">ALGORITHMS</p><h3>Graph search</h3><p>Explore neighbors. Build a traversal. Compare the paths your class takes.</p><span class="card-link">View experiment</span></a>
+        <a class="experiment-card" data-experiment="gradient-descent-2d" href="https://github.com/leaplive/starterlab/tree/main/experiments/gradient-descent-2d"><div class="mini-art gradient-mini" aria-hidden="true"><svg viewBox="0 0 300 120"><g fill="none"><ellipse cx="160" cy="64" rx="115" ry="49"/><ellipse cx="160" cy="64" rx="87" ry="37"/><ellipse cx="160" cy="64" rx="59" ry="25"/><ellipse cx="160" cy="64" rx="30" ry="13"/><path d="M60 25L92 87L124 50L143 71L158 64" stroke="#a9502b" stroke-width="3"/></g><circle cx="158" cy="64" r="5" fill="#a9502b"/></svg></div><p class="eyebrow">OPTIMIZATION</p><h3>Gradient descent</h3><p>Follow a gradient. Change your starting point. Discover why local minima matter.</p><span class="card-link">View experiment</span></a>
+        <a class="experiment-card" data-experiment="monte-carlo" href="https://github.com/leaplive/starterlab/tree/main/experiments/monte-carlo"><div class="mini-art monte-mini" aria-hidden="true"><svg viewBox="0 0 300 120"><circle cx="150" cy="62" r="49" fill="none" stroke="#9baac8" stroke-width="1.5"/><g fill="#526b9b"><circle cx="120" cy="35" r="3"/><circle cx="155" cy="20" r="3"/><circle cx="174" cy="43" r="3"/><circle cx="135" cy="73" r="3"/><circle cx="180" cy="83" r="3"/><circle cx="113" cy="81" r="3"/><circle cx="160" cy="98" r="3"/><circle cx="150" cy="56" r="3"/><circle cx="188" cy="61" r="3"/><circle cx="127" cy="53" r="3"/></g><g fill="#b57050"><circle cx="202" cy="23" r="3"/><circle cx="103" cy="106" r="3"/><circle cx="99" cy="18" r="3"/></g></svg></div><p class="eyebrow">PROBABILITY</p><h3>Monte Carlo</h3><p>Find π in a cloud of random points. See an estimate improve as samples accumulate.</p><span class="card-link">View experiment</span></a>
+      </div>
+      <p class="more-experiments">Also in the starter lab: <a href="https://github.com/leaplive/starterlab/tree/main/experiments/quizlab">Markdown quizzes</a>, <a href="https://github.com/leaplive/starterlab/tree/main/experiments/talk">live audience polls</a>, and <a href="https://github.com/leaplive/starterlab/tree/main/experiments/benchmark">performance benchmarks</a>.</p>
+    </section>
+
+    <section id="how-it-works" class="how-section"><div class="wrap how-grid"><div><p class="eyebrow">SMALL FUNCTIONS. SHARED DISCOVERY.</p><h2>You bring the idea.<br>LEAP opens the lab.</h2><p class="how-intro">Keep your teaching logic in Python. Give students a simple client, and use the recorded calls to make their thinking visible.</p><div class="steps"><div><h3>Write a function</h3><p>Put your Python functions in an experiment folder. LEAP discovers them automatically.</p></div><div><h3>Let students explore</h3><p>Students call your functions from their own code, using the language they already know.</p></div><div><h3>Learn from the journey</h3><p>Visualize recorded inputs, results, and attempts. Discuss the process as well as the answer.</p></div></div></div><div class="code-example"><div class="code-example-title"><span>On the student’s laptop</span><span>Python</span></div><pre><code><span class="code-comment"># Connect to your instructor's lab</span>
+<span class="code-purple">from</span> leap.client <span class="code-purple">import</span> Client
+
+lab = Client(
+    <span class="code-green">"https://your-lab.example"</span>,
+    student_id=<span class="code-green">"student-01"</span>,
+    experiment=<span class="code-green">"monte-carlo"</span>,
+)
+
+<span class="code-comment"># Call a real Python function remotely</span>
+point = lab.sample_point()
+print(point)
+
+<span class="code-comment"># Example result</span>
+{
+    <span class="code-green">"x"</span>: <span class="code-orange">0.42</span>,
+    <span class="code-green">"y"</span>: <span class="code-orange">-0.31</span>,
+    <span class="code-green">"inside"</span>: <span class="code-purple">True</span>
+}</code></pre><div class="code-caption">Every logged call becomes a trace you can explore.</div></div></div></section>
+
+    <section id="get-started" class="section wrap get-started"><div><p class="eyebrow">YOUR NEXT CLASS STARTS HERE</p><h2>Try a lab.<br>Then make it yours.</h2><p>Install LEAP, grab the starter experiments, and open your first classroom lab.</p><a class="text-link" href="https://github.com/leaplive/LEAP2#readme">Read the getting-started guide</a></div><div class="install"><div class="install-heading"><span>In your terminal</span><button id="copy" class="text-button">Copy commands</button></div><pre id="install-commands">pip install leaplive
+leap add https://github.com/leaplive/starterlab.git
+cd starterlab
+leap init
+leap run</pre><p id="copy-status" role="status">Then open localhost:9000 in your browser.</p></div></section>
+  </main>
+  <footer class="wrap footer"><div><a class="brand" href="#">LEAP</a><p>Live Experiments for Active Pedagogy</p></div><div><a href="https://github.com/leaplive/LEAP2">Source code</a><a href="https://github.com/leaplive/LEAP2/blob/main/docs/CLIENTS.md">Documentation</a><a href="https://doi.org/10.1145/3770761.3777313">Research paper</a></div><p>Created by educators. Open to exploration.<br><span>MIT-licensed platform</span></p></footer>
+</body>
+</html>
