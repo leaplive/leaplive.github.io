@@ -55,6 +55,10 @@ Robot research and a plan preceded implementation, as requested. Sources: AIMA f
 - Unauthenticated GitHub repository/Pages/workflow API requests returned 404, while the organization request succeeded. Repository may be private; that was not confirmed. SSH push access does not provide authenticated API/Settings access. No `gh` executable was available.
 - No authenticated Pages settings or Actions failure logs were obtained. Do not assert a particular deployment failure cause without evidence.
 
+## Latest visual refinement
+
+The robot grid now defaults to one large grid (A* initially), with buttons to inspect the other strategies without resetting searches and an optional side-by-side comparison. Setup controls are more compact. Added a wheeled robot glyph, goal flag, dashed start ring, terrain patterns, a visual legend, a contrasting route, 2× canvas resolution, and separate metric tiles. Browser visual verification is still blocked by unavailable browser access.
+
 ## Outstanding work
 
 1. Check https://leaplive.github.io/ again after the redirect push. Verify deployment and redirect. If still unavailable, inspect the actual Pages source and Actions error using authenticated access; ask for the exact error only when access remains unavailable. Avoid repeatedly treating a successful push as a successful deployment.

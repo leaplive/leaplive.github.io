@@ -6,7 +6,7 @@
   const formulas = {greedy: 'f = h', dijkstra: 'f = g', astar: 'f = g + h'};
   window.createRobotDemo = function ({onReset, onProgress, count}) {
     let costs, rows = [], members = [], interval = null, active = false, paused = false;
-    let overrides = new Map(), panels = [], cursor = 0;
+    let overrides = new Map(), panels = [], cursor = 0, focusedAlgorithm = 'astar';
     const algorithms = () => $('robot-algorithm').value === 'compare' ? ['greedy', 'dijkstra', 'astar'] : [$('robot-algorithm').value];
     const selected = () => Number($('robot-student').value || 0);
     const coordinates = id => `(${id % W}, ${Math.floor(id / W)})`;
@@ -44,15 +44,23 @@
     }
     function buildPanels() {
       $('robot-grids').replaceChildren(); panels = [];
+      $('robot-views').replaceChildren();
+      if (!algorithms().includes(focusedAlgorithm)) focusedAlgorithm = algorithms()[0];
       algorithms().forEach(algorithm => {
         const card = document.createElement('section'); card.className = 'robot-card';
-        const title = document.createElement('h4'); title.textContent = `${names[algorithm]} · ${formulas[algorithm]}`;
-        const canvas = document.createElement('canvas'); canvas.width = W * CELL; canvas.height = H * CELL;
+        const view = document.createElement('button'); view.type = 'button'; view.textContent = names[algorithm];
+        view.addEventListener('click', () => { focusedAlgorithm = algorithm; $('robot-compare').checked = false; updateView(); });
+        $('robot-views').append(view);
+        const heading = document.createElement('div'); heading.className = 'robot-card-heading';
+        const title = document.createElement('h4'); title.textContent = names[algorithm];
+        const formula = document.createElement('span'); formula.className = 'robot-formula'; formula.textContent = formulas[algorithm];
+        heading.append(title, formula);
+        const canvas = document.createElement('canvas'); canvas.width = W * CELL * 2; canvas.height = H * CELL * 2;
         canvas.tabIndex = 0; canvas.setAttribute('aria-label', `${names[algorithm]} grid. Arrow keys select cells; Enter applies the selected tool. Cell details appear below.`);
         canvas.setAttribute('aria-describedby', 'robot-cell');
         const stats = document.createElement('p'); stats.className = 'robot-stats';
-        card.append(title, canvas, stats); $('robot-grids').append(card);
-        const panel = {algorithm, canvas, stats}; panels.push(panel);
+        card.append(heading, canvas, stats); $('robot-grids').append(card);
+        const panel = {algorithm, canvas, stats, card, view}; panels.push(panel);
         const locate = event => {
           const rect = canvas.getBoundingClientRect();
           if (!rect.width || !rect.height) return null;
@@ -78,6 +86,18 @@
         });
         canvas.addEventListener('focus', draw); canvas.addEventListener('blur', draw);
       });
+      updateView();
+    }
+    function updateView() {
+      const compare = $('robot-compare').checked && panels.length > 1;
+      $('robot-grids').classList.toggle('is-comparing', compare);
+      $('robot-compare').disabled = panels.length < 2;
+      panels.forEach(({algorithm, card, view}) => {
+        card.hidden = !compare && algorithm !== focusedAlgorithm;
+        view.setAttribute('aria-pressed', String(algorithm === focusedAlgorithm && !compare));
+      });
+      $('point-tooltip').hidden = true;
+      draw();
     }
     function edit(id) {
       const tool = $('robot-tool').value;
@@ -114,35 +134,55 @@
       const s = selected(), endpoints = task(s);
       panels.forEach(({algorithm, canvas, stats}) => {
         const ctx = canvas.getContext('2d'), job = rows[s]?.[algorithm], search = job?.search;
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
         const heat = Array(W * H).fill(0);
         if ($('robot-heat').checked) rows.forEach(row => row[algorithm]?.search.closed.forEach(id => heat[id]++));
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         for (let id = 0; id < costs.length; id++) {
           const x = id % W * CELL, y = Math.floor(id / W) * CELL;
-          ctx.fillStyle = costs[id] === 0 ? '#344a40' : costs[id] === 5 ? '#ebd2a1' : '#f8faf6';
+          ctx.fillStyle = costs[id] === 0 ? '#354650' : costs[id] === 5 ? '#f5e6c9' : '#f7fafb';
           ctx.fillRect(x, y, CELL - 1, CELL - 1);
+          if (costs[id] === 0) { ctx.fillStyle = '#536570'; ctx.fillRect(x + 3, y + 3, CELL - 7, 3); }
           if (heat[id]) { ctx.fillStyle = `rgba(28,116,90,${.18 + .7 * heat[id] / rows.length})`; ctx.fillRect(x + 2, y + 2, CELL - 5, CELL - 5); }
-          else if (!$('robot-heat').checked && search?.closed.has(id)) { ctx.fillStyle = '#b5d3c5'; ctx.fillRect(x + 2, y + 2, CELL - 5, CELL - 5); }
-          if (search?.open.has(id)) { ctx.strokeStyle = '#bc7e20'; ctx.lineWidth = 3; ctx.strokeRect(x + 4, y + 4, CELL - 9, CELL - 9); }
-          if (costs[id] === 5) { ctx.fillStyle = '#735624'; ctx.font = '12px system-ui'; ctx.textAlign = 'left'; ctx.fillText('5', x + 3, y + 12); }
+          else if (!$('robot-heat').checked && search?.closed.has(id)) { ctx.fillStyle = '#c8dfea'; ctx.fillRect(x + 2, y + 2, CELL - 5, CELL - 5); }
+          if (search?.open.has(id)) { ctx.fillStyle = '#f8d78a'; ctx.fillRect(x + 3, y + 3, CELL - 7, CELL - 7); ctx.strokeStyle = '#ad751b'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 3, y + 3, CELL - 7, CELL - 7); }
+          if (costs[id] === 5) { ctx.fillStyle = '#957134'; ctx.beginPath(); ctx.moveTo(x + 4, y + 23); ctx.lineTo(x + 10, y + 17); ctx.lineTo(x + 16, y + 23); ctx.strokeStyle = '#b49560'; ctx.lineWidth = 1; ctx.stroke(); ctx.font = '10px system-ui'; ctx.textAlign = 'right'; ctx.fillText('5', x + 25, y + 12); }
         }
         if (search?.path.length) {
-          ctx.strokeStyle = '#1b614e'; ctx.lineWidth = 4; ctx.beginPath();
-          search.path.forEach((id, i) => { const x = (id % W + .5) * CELL, y = (Math.floor(id / W) + .5) * CELL; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+          search.path.forEach((id, i) => { const x = (id % W + .5) * CELL, y = (Math.floor(id / W) + .5) * CELL; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.stroke();
+          ctx.strokeStyle = '#176b54'; ctx.lineWidth = 4; ctx.stroke();
         }
         if (search?.current !== null && search?.current !== undefined) {
           ctx.strokeStyle = '#804eab'; ctx.lineWidth = 3;
           ctx.strokeRect(search.current % W * CELL + 2, Math.floor(search.current / W) * CELL + 2, CELL - 5, CELL - 5);
         }
-        ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#132f24';
-        ctx.fillText('S', (endpoints.start % W + .5) * CELL, (Math.floor(endpoints.start / W) + .7) * CELL);
-        ctx.fillText('G', (endpoints.goal % W + .5) * CELL, (Math.floor(endpoints.goal / W) + .7) * CELL);
+        const startX = (endpoints.start % W + .5) * CELL, startY = (Math.floor(endpoints.start / W) + .5) * CELL;
+        ctx.strokeStyle = '#176b54'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(startX, startY, 12, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        const goalX = (endpoints.goal % W + .5) * CELL, goalY = (Math.floor(endpoints.goal / W) + .5) * CELL;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(goalX, goalY, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#b94f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(goalX - 5, goalY + 9); ctx.lineTo(goalX - 5, goalY - 9); ctx.stroke();
+        ctx.fillStyle = '#b94f45'; ctx.beginPath(); ctx.moveTo(goalX - 4, goalY - 9); ctx.lineTo(goalX + 10, goalY - 4); ctx.lineTo(goalX - 4, goalY + 1); ctx.closePath(); ctx.fill();
         const robot = search?.path.length ? search.path[job.replay] : endpoints.start;
+        const rx = (robot % W + .5) * CELL, ry = (Math.floor(robot / W) + .5) * CELL;
+        ctx.fillStyle = '#233945'; ctx.fillRect(rx - 12, ry - 6, 4, 13); ctx.fillRect(rx + 8, ry - 6, 4, 13);
         ctx.fillStyle = members[s]?.color || '#175e4e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc((robot % W + .5) * CELL, (Math.floor(robot / W) + .5) * CELL, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(rx - 9, ry - 10, 18, 20, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillRect(rx - 5, ry - 4, 3, 4); ctx.fillRect(rx + 2, ry - 4, 3, 4);
+        ctx.strokeStyle = '#233945'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx, ry - 11); ctx.lineTo(rx, ry - 14); ctx.stroke();
         if (document.activeElement === canvas) { ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeRect(cursor % W * CELL + 1, Math.floor(cursor / W) * CELL + 1, CELL - 3, CELL - 3); }
         const phase = !search ? 'Ready' : !search.done ? 'Planning' : !search.path.length ? 'No route' : job.replay < search.path.length - 1 ? 'Driving' : 'Arrived';
-        stats.textContent = `Student ${s + 1} · ${phase}\nCost ${search?.cost ?? '—'} · Steps ${search?.path.length ? search.path.length - 1 : '—'}\nExpanded ${search?.expanded ?? 0} · Peak frontier ${search?.peak ?? 0}`;
+        stats.replaceChildren();
+        const status = document.createElement('span'); status.className = 'robot-phase'; status.dataset.phase = phase; status.textContent = `Student ${s + 1} · ${phase}`;
+        stats.append(status);
+        for (const [label, value] of [['Cost', search?.cost ?? '—'], ['Steps', search?.path.length ? search.path.length - 1 : '—'], ['Expanded', search?.expanded ?? 0], ['Peak frontier', search?.peak ?? 0]]) {
+          const metric = document.createElement('span'); metric.className = 'robot-metric';
+          const caption = document.createElement('span'); caption.textContent = label + ' ';
+          const number = document.createElement('strong'); number.textContent = value;
+          metric.append(caption, number); stats.append(metric);
+        }
       });
     }
     function tick(single = false) {
@@ -176,6 +216,7 @@
     $('robot-step').addEventListener('click', () => { paused = true; lock(active); tick(true); });
     $('robot-student').addEventListener('change', () => { $('point-tooltip').hidden = true; draw(); });
     $('robot-heat').addEventListener('change', draw);
+    $('robot-compare').addEventListener('change', updateView);
     $('robot-preset').addEventListener('change', () => { preset(); onReset(); });
     $('robot-algorithm').addEventListener('change', onReset);
     preset(); reset();
