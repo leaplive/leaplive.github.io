@@ -10,11 +10,11 @@
   <title>LEAP — Live Experiments for Active Pedagogy</title>
   <link rel="icon" href="assets/leap-logo.jpg" type="image/jpeg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="demo-layout.css">
+  <link rel="stylesheet" href="demo-layout.css?v=2">
   <script src="config.js" defer></script>
   <script src="robot-search.js" defer></script>
   <script src="robot-demo.js" defer></script>
-  <script src="discussion.js?v=2" defer></script>
+  <script src="discussion.js?v=3" defer></script>
   <script src="app.js" defer></script>
   <script src="demo-layout.js" defer></script>
 </head>
@@ -52,11 +52,18 @@
               <details class="robot-explainer"><summary>What are we comparing?</summary><p>Greedy best-first prioritizes estimated distance h and can take an expensive route. Dijkstra prioritizes cost so far g. A* combines g + h. Here h is Manhattan distance, a consistent lower bound with these movement costs, so Dijkstra and A* find a cheapest route. Their expansion counts depend on the map and tie order.</p><p>Expanded counts states whose neighbors were examined (excluding the goal). Peak frontier counts distinct waiting states. Animation speed is not algorithm runtime. A dark class heatmap cell was expanded by more students; the route and frontier still belong to the focused student.</p><p>Based on <a href="https://aima.cs.berkeley.edu/algorithms.pdf">Russell and Norvig’s AIMA best-first search</a> and <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games’ grid-search explanation</a>. This preview is browser-only; it is not yet a starter-lab backend experiment.</p></details>
             </div>
           </div>
-          <div class="visualization"><div id="point-tooltip" role="tooltip" hidden></div><div id="robot" hidden>
+          <div class="simulation-workspace">
+            <div class="visualization"><div id="point-tooltip" role="tooltip" hidden></div><div id="robot" hidden>
               <div class="robot-viewbar"><div><span class="robot-view-label">Inspect a strategy</span><div id="robot-views" class="robot-views" role="group" aria-label="Displayed planning strategy"></div></div><div class="robot-playback"><button id="robot-pause" class="button secondary" disabled>Pause</button><button id="robot-step" class="button secondary" disabled>Single step</button></div></div>
               <div class="robot-key" aria-label="Grid legend"><span><i class="key-wall"></i>Wall</span><span><i class="key-rough"></i>Terrain · cost 5</span><span><i class="key-explored"></i>Explored</span><span><i class="key-frontier"></i>Frontier</span><span><i class="key-current"></i>Current</span><span><i class="key-route"></i>Route</span></div>
               <div id="robot-grids" class="robot-grids"></div>
             </div><div id="plot-stage"><svg id="graph" viewBox="0 0 640 370" role="img" aria-label="A tree with fifteen nodes, starting at node A"></svg><canvas id="gradient" width="640" height="410" hidden aria-label="Objective-function landscape with one colored descent path per simulated student. Both minima are labeled; coordinates and objective value appear alongside the chart."></canvas><canvas id="monte" width="640" height="370" hidden aria-label="Random points inside and outside a unit circle; numerical estimate appears alongside the chart"></canvas><svg id="convergence" viewBox="0 0 640 130" hidden role="img" aria-label="Monte Carlo estimate of pi against total samples, with a reference line at pi"></svg></div><div class="chart-legend" id="legend"><span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span></div></div>
+            <section id="discussion-card" aria-labelledby="discussion-stage" hidden>
+              <div aria-live="polite" aria-atomic="true"><h3 id="discussion-stage"></h3><p id="discussion-question"></p></div>
+              <details id="discussion-answer"><summary>Reveal teaching note</summary><p id="discussion-note"></p></details>
+              <button id="discussion-continue" class="button primary">Continue simulation</button>
+            </section>
+          </div>
         </div>
         <div class="demo-commandbar">
             <div class="student-control"><label for="student-count">Number of students</label><select id="student-count"><option value="1">1 student</option><option value="5">5 students</option><option value="10" selected>10 students</option><option value="25">25 students</option><option value="50">50 students</option></select></div>
@@ -64,11 +71,6 @@
             <div class="result" role="status" aria-live="polite"><span id="metric-label">Students finished</span><strong id="metric">0 <small>/ 10</small></strong><p id="result-note">Ready when you are.</p></div>
         </div>
         <div class="demo-bottom"><label class="discussion-switch"><input id="discussion-enabled" type="checkbox" checked title="Pause for a discussion question during each simulation, then reflect on the results"> Discussion questions</label><button id="discussion-ask" class="text-button" disabled>Ask now</button><button id="activity-toggle" class="text-button" aria-expanded="false" aria-controls="activity-panel">Student activity</button><a id="live-lab" hidden>Open live lab</a><a href="#about">About LEAP ↓</a></div>
-        <section id="discussion-card" aria-labelledby="discussion-stage" hidden>
-          <div aria-live="polite" aria-atomic="true"><h3 id="discussion-stage"></h3><p id="discussion-question"></p></div>
-          <details id="discussion-answer"><summary>Reveal teaching note</summary><p id="discussion-note"></p></details>
-          <button id="discussion-continue" class="button primary">Continue simulation</button>
-        </section>
         <div id="activity-panel" hidden><button id="activity-close" class="text-button">Close activity</button><ul id="student-results" class="student-results" aria-label="Simulated student activity" hidden></ul></div>
       </div>
       <noscript><p class="notice">Enable JavaScript to run these interactive previews. Documentation and setup instructions below remain available.</p></noscript>
