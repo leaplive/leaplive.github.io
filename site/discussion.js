@@ -28,10 +28,10 @@ window.createDiscussion = function ({onPause}) {
         'Convergence is not monotonic. Pooling independent samples increases the sample size and typically reduces sampling error. With one student, the individual and class estimates coincide. Repeat runs to distinguish a general tendency from a lucky result.'],
     ],
     robot: [
-      ['What is the focused strategy prioritizing when it chooses the next cell?',
-        'Greedy prioritizes h, Dijkstra g, and A* g + h. Switch the focused strategy to compare the same student’s task when running all three. The robot stays at its start while the search explores candidate states; explored cells are not its driven route.'],
-      ['Does the route with the fewest steps also have the lowest cost on this grid?',
-        'With terrain costs, shortest by steps and cheapest by cost can differ. Dijkstra and A* are optimal here because costs are positive and Manhattan distance is consistent. Greedy need not be optimal. Expansion counts depend on the map and tie order. If no route exists, discuss what the explored region tells you; if start equals goal, the route costs zero.'],
+      ['Why do the students’ frontiers spread differently across this grid?',
+        'Each student has an independent frontier. Greedy prioritizes h, Dijkstra g, and A* g + h. Different endpoints also change the search: use the same-start-and-goal setting to isolate algorithm differences. Dashed trails are parent chains to the state currently being expanded; robots remain at their starts until a route is found.'],
+      ['For students with the same start and goal, how do route cost and search effort compare?',
+        'Compare only students with the same endpoints and map. If this run used different endpoints, rerun with the same start and goal. With terrain costs, shortest by steps and cheapest by cost can differ. Dijkstra and A* are optimal here because costs are positive and Manhattan distance is consistent. Greedy need not be optimal. Expansion counts depend on the map and tie order. If no route exists, discuss what the explored region tells you; if start equals goal, the route costs zero.'],
     ],
   };
   function hide(restore = false) {

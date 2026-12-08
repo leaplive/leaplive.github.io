@@ -3,14 +3,22 @@
   const $ = id => document.getElementById(id);
   const W = 20, H = 15, CELL = 30;
   const names = {greedy: 'Greedy best-first', dijkstra: 'Dijkstra', astar: 'A*'};
+  const palette = ['#147d73', '#d06716', '#8056cf', '#2677bd', '#c14364', '#647b15', '#a148ac', '#a16430', '#13839c', '#5555b8'];
+  const cycle = ['astar', 'dijkstra', 'greedy'];
   const formulas = {greedy: 'f = h', dijkstra: 'f = g', astar: 'f = g + h'};
   window.createRobotDemo = function ({onReset, onProgress, count}) {
     let costs, rows = [], members = [], interval = null, active = false, paused = false;
+    let assignments = new Map(), showClass = true;
     let overrides = new Map(), panels = [], cursor = 0, focusedAlgorithm = 'astar', discussionPaused = false;
-    const algorithms = () => $('robot-algorithm').value === 'compare' ? ['greedy', 'dijkstra', 'astar'] : [$('robot-algorithm').value];
+    const algorithms = (id = 0) => $('robot-algorithm').value === 'mixed' ? [assignments.get(id) || cycle[id % 3]] : $('robot-algorithm').value === 'compare' ? ['greedy', 'dijkstra', 'astar'] : [$('robot-algorithm').value];
+    const displayAlgorithms = () => $('robot-algorithm').value === 'mixed' ? ['mixed'] : algorithms();
+    const color = id => palette[id % palette.length];
+    const jobFor = (id, algorithm) => rows[id]?.[algorithm === 'mixed' ? algorithms(id)[0] : algorithm];
+    const phaseFor = job => !job ? 'Ready' : !job.search.done ? 'Planning' : !job.search.path.length ? 'No route' : job.finished ? 'Arrived' : 'Driving';
     const selected = () => Number($('robot-student').value || 0);
     const coordinates = id => `(${id % W}, ${Math.floor(id / W)})`;
     function task(id) {
+      if ($('robot-task').value === 'same') id = 0;
       // Fixed, reproducible tasks. Comparisons always receive the same endpoints.
       return overrides.get(id) || {start: (id ? (7 + id * 3) % H : 7) * W + (id < H ? 1 : 0), goal: (id ? (7 + id * 7) % H : 7) * W + (id < H ? 18 : 19)};
     }
@@ -18,13 +26,14 @@
       costs = Array(W * H).fill(1); overrides.clear();
       const name = $('robot-preset').value;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (name === 'maze' && ((x === 5 && y > 1 && y < 13 && y !== 9) || (x === 10 && y < 12 && y !== 3) || (x === 14 && y > 2 && y !== 11) || (y === 6 && x > 5 && x < 9))) costs[y * W + x] = 0;
         if (name === 'wall' && x === 10 && y !== 1) costs[y * W + x] = 0;
         if (name === 'unreachable' && x === 10) costs[y * W + x] = 0;
         if (name === 'weighted' && x >= 5 && x <= 14 && y >= 5 && y <= 9) costs[y * W + x] = 5;
       }
     }
     function lock(running) {
-      for (const id of ['robot-preset', 'robot-algorithm', 'robot-tool']) $(id).disabled = running;
+      for (const id of ['robot-preset', 'robot-algorithm', 'robot-tool', 'robot-task', 'robot-student-algorithm']) $(id).disabled = running;
       $('robot-pause').disabled = !running;
       $('robot-step').disabled = !running;
       $('robot-pause').textContent = paused ? 'Resume' : 'Pause';
@@ -40,23 +49,24 @@
       }));
       $('robot-student').value = focus;
       $('robot-cell').textContent = 'Hover a cell for student names and search scores. Use arrow keys and Enter to inspect or edit a focused grid.';
-      buildPanels(); draw();
+      syncAssignment(); buildRoster(); buildPanels(); draw();
     }
     function buildPanels() {
       $('robot-grids').replaceChildren(); panels = [];
       $('robot-views').replaceChildren();
-      if (!algorithms().includes(focusedAlgorithm)) focusedAlgorithm = algorithms()[0];
-      algorithms().forEach(algorithm => {
+      if (!displayAlgorithms().includes(focusedAlgorithm)) focusedAlgorithm = displayAlgorithms()[0];
+      $('robot-views').hidden = displayAlgorithms().length === 1;
+      displayAlgorithms().forEach(algorithm => {
         const card = document.createElement('section'); card.className = 'robot-card';
-        const view = document.createElement('button'); view.type = 'button'; view.textContent = names[algorithm];
+        const view = document.createElement('button'); view.type = 'button'; view.textContent = names[algorithm] || 'Mixed algorithms';
         view.addEventListener('click', () => { focusedAlgorithm = algorithm; $('robot-compare').checked = false; updateView(); });
         $('robot-views').append(view);
         const heading = document.createElement('div'); heading.className = 'robot-card-heading';
-        const title = document.createElement('h4'); title.textContent = names[algorithm];
-        const formula = document.createElement('span'); formula.className = 'robot-formula'; formula.textContent = formulas[algorithm];
+        const title = document.createElement('h4'); title.textContent = names[algorithm] || 'Class search';
+        const formula = document.createElement('span'); formula.className = 'robot-formula'; formula.textContent = formulas[algorithm] || 'A* · Dijkstra · Greedy';
         heading.append(title, formula);
         const canvas = document.createElement('canvas'); canvas.width = W * CELL * 2; canvas.height = H * CELL * 2;
-        canvas.tabIndex = 0; canvas.setAttribute('aria-label', `${names[algorithm]} grid. Arrow keys select cells; Enter applies the selected tool. Cell details appear below.`);
+        canvas.tabIndex = 0; canvas.setAttribute('aria-label', `${names[algorithm] || 'Mixed algorithm class'} grid. Each student has a separate frontier and trail. Arrow keys select cells; Enter applies the selected tool.`);
         canvas.setAttribute('aria-describedby', 'robot-cell');
         const stats = document.createElement('p'); stats.className = 'robot-stats';
         const map = document.createElement('div'); map.className = 'robot-map'; map.append(canvas);
@@ -104,7 +114,7 @@
       const tool = $('robot-tool').value;
       if (active || tool === 'inspect') return;
       if (tool === 'start' || tool === 'goal') {
-        overrides.set(selected(), {...task(selected()), [tool]: id}); costs[id] = 1;
+        overrides.set($('robot-task').value === 'same' ? 0 : selected(), {...task(selected()), [tool]: id}); costs[id] = 1;
       } else {
         if (tool === 'wall' && Array.from({length: 50}, (_, i) => task(i)).some(t => t.start === id || t.goal === id)) {
           $('robot-cell').textContent = 'A student endpoint must stay walkable. Move the endpoint first.'; return;
@@ -113,15 +123,49 @@
       }
       onReset();
     }
+    function syncAssignment() {
+      $('robot-assignment').hidden = $('robot-algorithm').value !== 'mixed';
+      $('robot-student-algorithm').value = algorithms(selected())[0];
+    }
+    function buildRoster() {
+      $('robot-roster').replaceChildren(...Array.from({length: count()}, (_, id) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.style.setProperty('--student-color', color(id));
+        button.addEventListener('click', () => {
+          $('robot-student').value = id; syncAssignment(); draw();
+        });
+        return button;
+      }));
+    }
+    function trail(search) {
+      if (!search) return [];
+      if (search.path.length) return search.path;
+      if (search.current === null) return [];
+      const path = [];
+      for (let id = search.current; id !== -1 && path.length < W * H; id = search.parent[id]) path.push(id);
+      return path.reverse();
+    }
     function inspect(panel, id, event) {
       if (!panel) return;
-      const s = selected(), job = rows[s]?.[panel.algorithm], search = job?.search;
-      const contributors = $('robot-heat').checked ? rows.flatMap((row, i) => row[panel.algorithm]?.search.closed.has(id) ? [`Student ${i + 1}`] : []) : [];
-      const score = v => Number.isFinite(v) ? v : 'unreached';
-      const text = `Student ${s + 1} · ${names[panel.algorithm]} · cell ${coordinates(id)}\n` +
-        (costs[id] === 0 ? 'Wall' : `Enter cost ${costs[id]} · g ${score(search?.g[id])} · h ${search ? search.heuristic(id) : Math.abs(id % W - task(s).goal % W) + Math.abs(Math.floor(id / W) - Math.floor(task(s).goal / W))} · f ${search ? score(search.priority(id)) : '—'}`) +
+      const s = selected(), algorithm = panel.algorithm === 'mixed' ? algorithms(s)[0] : panel.algorithm;
+      const search = jobFor(s, panel.algorithm)?.search;
+      const score = v => Number.isFinite(v) ? v.toFixed(0) : '—';
+      const owners = [];
+      for (let i = 0; i < count(); i++) {
+        const job = jobFor(i, panel.algorithm), state = job?.search;
+        const labels = [];
+        if (state?.open.has(id)) labels.push(state.done ? 'frontier at finish' : 'frontier');
+        if (state?.closed.has(id)) labels.push('explored');
+        if (state?.path.includes(id)) labels.push('route');
+        if (!state?.done && trail(state).includes(id)) labels.push('candidate trail');
+        if (id === task(i).start) labels.push('start');
+        if (id === task(i).goal) labels.push('goal');
+        if (labels.length) owners.push(`Student ${i + 1} · ${names[state?.algorithm || algorithms(i)[0]]}: ${labels.join(', ')}`);
+      }
+      const text = `Student ${s + 1} · ${names[algorithm]} · cell ${coordinates(id)}\n` +
+        (costs[id] === 0 ? 'Wall' : `Enter cost ${costs[id]} · g ${score(search?.g[id])} · h ${score(search?.heuristic(id))} · f ${score(search?.priority(id))}`) +
         (search?.parent[id] >= 0 ? ` · parent ${coordinates(search.parent[id])}` : '') +
-        (contributors.length ? `\nExpanded here: ${contributors.join(', ')}` : '');
+        (owners.length ? `\n${owners.slice(0, 12).join('\n')}${owners.length > 12 ? `\n+ ${owners.length - 12} more students; use Focus student to isolate one.` : ''}` : '');
       $('robot-cell').textContent = text;
       if (event) {
         const tooltip = $('point-tooltip'); tooltip.textContent = text; tooltip.hidden = false;
@@ -132,53 +176,107 @@
       }
     }
     function draw() {
-      const s = selected(), endpoints = task(s);
-      panels.forEach(({algorithm, canvas, stats}) => {
-        const ctx = canvas.getContext('2d'), job = rows[s]?.[algorithm], search = job?.search;
-        ctx.setTransform(2, 0, 0, 2, 0, 0);
-        const heat = Array(W * H).fill(0);
-        if ($('robot-heat').checked) rows.forEach(row => row[algorithm]?.search.closed.forEach(id => heat[id]++));
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let id = 0; id < costs.length; id++) {
-          const x = id % W * CELL, y = Math.floor(id / W) * CELL;
-          ctx.fillStyle = costs[id] === 0 ? '#354650' : costs[id] === 5 ? '#f5e6c9' : '#f7fafb';
-          ctx.fillRect(x, y, CELL - 1, CELL - 1);
-          if (costs[id] === 0) { ctx.fillStyle = '#536570'; ctx.fillRect(x + 3, y + 3, CELL - 7, 3); }
-          if (heat[id]) { ctx.fillStyle = `rgba(28,116,90,${.18 + .7 * heat[id] / rows.length})`; ctx.fillRect(x + 2, y + 2, CELL - 5, CELL - 5); }
-          else if (!$('robot-heat').checked && search?.closed.has(id)) { ctx.fillStyle = '#c8dfea'; ctx.fillRect(x + 2, y + 2, CELL - 5, CELL - 5); }
-          if (search?.open.has(id)) { ctx.fillStyle = '#f8d78a'; ctx.fillRect(x + 3, y + 3, CELL - 7, CELL - 7); ctx.strokeStyle = '#ad751b'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 3, y + 3, CELL - 7, CELL - 7); }
-          if (costs[id] === 5) { ctx.fillStyle = '#957134'; ctx.beginPath(); ctx.moveTo(x + 4, y + 23); ctx.lineTo(x + 10, y + 17); ctx.lineTo(x + 16, y + 23); ctx.strokeStyle = '#b49560'; ctx.lineWidth = 1; ctx.stroke(); ctx.font = '10px system-ui'; ctx.textAlign = 'right'; ctx.fillText('5', x + 25, y + 12); }
+      const s = selected();
+      $('robot-show-class').setAttribute('aria-pressed', String(showClass));
+      $('robot-score-key').hidden = showClass || !$('robot-scores').checked;
+      $('robot-show-focus').setAttribute('aria-pressed', String(!showClass));
+      [...$('robot-roster').children].forEach((button, id) => {
+        const alg = algorithms(id), states = alg.map(a => phaseFor(rows[id]?.[a]));
+        button.textContent = `${id + 1} · ${alg.length > 1 ? 'All 3' : names[alg[0]].replace(' best-first', '')}`;
+        button.setAttribute('aria-label', `Student ${id + 1} · ${alg.map(a => names[a]).join(', ')} · ${states.join(', ')}`);
+        button.setAttribute('aria-pressed', String(id === s));
+        button.title = button.getAttribute('aria-label');
+      });
+      const ids = showClass ? Array.from({length: count()}, (_, i) => i) : [s];
+      // Give every student a fixed subcell position: overlapping frontiers remain separate.
+      const columns = Math.ceil(Math.sqrt(ids.length)), slot = 22 / columns;
+      const offset = id => showClass && count() > 1 ? [(id % columns + .5) * slot - 11, (Math.floor(id / columns) + .5) * slot - 11] : [0, 0];
+      const point = (cell, id) => { const [dx, dy] = offset(id); return [(cell % W + .5) * CELL + dx, (Math.floor(cell / W) + .5) * CELL + dy]; };
+      panels.forEach(({algorithm, canvas, stats, card}) => {
+        const ctx = canvas.getContext('2d'), job = jobFor(s, algorithm), search = job?.search;
+        const focusAlgorithm = algorithm === 'mixed' ? algorithms(s)[0] : algorithm;
+        card.querySelector('h4').textContent = showClass ? `${count()} independent search${count() === 1 ? '' : 'es'}` : `Student ${s + 1} · ${names[focusAlgorithm]}`;
+        card.querySelector('.robot-formula').textContent = algorithm === 'mixed' && showClass ? [...new Set(ids.map(id => names[algorithms(id)[0]].replace(' best-first', '')))].join(' / ') : formulas[focusAlgorithm];
+        ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]);
+        ctx.clearRect(0, 0, W * CELL, H * CELL);
+        ctx.fillStyle = '#e1e7e9'; ctx.fillRect(0, 0, W * CELL, H * CELL);
+        for (let cell = 0; cell < costs.length; cell++) {
+          const x = cell % W * CELL, y = Math.floor(cell / W) * CELL;
+          ctx.fillStyle = costs[cell] === 0 ? '#273944' : costs[cell] === 5 ? '#f5ead7' : '#fafcfc';
+          ctx.fillRect(x + .5, y + .5, CELL - 1, CELL - 1);
+          if (costs[cell] === 0) {
+            ctx.fillStyle = '#3a4d58'; ctx.fillRect(x + 1, y + 1, CELL - 2, 2);
+          } else if (costs[cell] === 5) {
+            ctx.fillStyle = '#b49b76'; ctx.beginPath(); ctx.arc(x + 5, y + 5, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
         }
-        if (search?.path.length) {
-          ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
-          search.path.forEach((id, i) => { const x = (id % W + .5) * CELL, y = (Math.floor(id / W) + .5) * CELL; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.stroke();
-          ctx.strokeStyle = '#176b54'; ctx.lineWidth = 4; ctx.stroke();
+        // Each student's explored set and OPEN frontier are drawn independently, never pooled.
+        ids.forEach(id => {
+          const state = jobFor(id, algorithm)?.search; if (!state) return;
+          const side = showClass && count() > 1 ? Math.max(1.5, slot - 1) : 25;
+          ctx.fillStyle = color(id); ctx.strokeStyle = color(id);
+          if ($('robot-heat').checked) {
+            ctx.globalAlpha = .19;
+            state.closed.forEach(cell => { const [x, y] = point(cell, id); ctx.fillRect(x - side / 2, y - side / 2, side, side); });
+          }
+          ctx.globalAlpha = state.done ? .4 : .95; ctx.lineWidth = showClass ? 1.3 : 2;
+          state.open.forEach(cell => {
+            const [x, y] = point(cell, id); ctx.strokeRect(x - side / 2, y - side / 2, side, side);
+          });
+          ctx.globalAlpha = 1;
+        });
+        // Parent chains are candidate paths, not a robot moving through expansion order.
+        const paintOrder = ids.filter(id => id !== s).concat(ids.includes(s) ? [s] : []);
+        paintOrder.forEach(id => {
+          const state = jobFor(id, algorithm)?.search, path = trail(state); if (path.length < 2) return;
+          ctx.beginPath(); path.forEach((cell, index) => {
+            const [x, y] = point(cell, id); if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          });
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.setLineDash(state.path.length ? [] : [4, 4]);
+          ctx.globalAlpha = id === s || !showClass ? 1 : .8;
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = (showClass ? 2 : 3) + 2; ctx.stroke();
+          ctx.strokeStyle = color(id); ctx.lineWidth = showClass ? 2 : 3; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.setLineDash([]);
+        });
+        if (!showClass && $('robot-scores').checked && search) {
+          for (let cell = 0; cell < costs.length; cell++) {
+            if (!Number.isFinite(search.g[cell])) continue;
+            const x = cell % W * CELL, y = Math.floor(cell / W) * CELL;
+            ctx.fillStyle = '#243b46'; ctx.textBaseline = 'top'; ctx.font = '6px system-ui';
+            ctx.textAlign = 'left'; ctx.fillText(String(search.g[cell]), x + 4, y + 3);
+            ctx.textAlign = 'right'; ctx.fillText(String(search.heuristic(cell)), x + 26, y + 3);
+            ctx.fillStyle = '#fff'; ctx.fillRect(x + 6, y + 17, 18, 10);
+            ctx.fillStyle = color(s); ctx.textAlign = 'center'; ctx.font = 'bold 8px system-ui';
+            ctx.fillText(String(search.priority(cell)), x + 15, y + 18);
+          }
         }
-        if (search?.current !== null && search?.current !== undefined) {
-          ctx.strokeStyle = '#804eab'; ctx.lineWidth = 3;
-          ctx.strokeRect(search.current % W * CELL + 2, Math.floor(search.current / W) * CELL + 2, CELL - 5, CELL - 5);
+        paintOrder.forEach(id => {
+          const endpoints = task(id), currentJob = jobFor(id, algorithm), state = currentJob?.search;
+          const r = showClass && count() > 1 ? Math.max(3, Math.min(6, slot * .65)) : 9;
+          const [gx, gy] = point(endpoints.goal, id);
+          // Hollow numbered goal, solid numbered robot. Both retain the student's color.
+          ctx.fillStyle = '#fff'; ctx.strokeStyle = color(id); ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(gx, gy, r + 1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `600 ${Math.max(6, r * 1.5)}px system-ui`;
+          ctx.fillStyle = color(id); ctx.fillText(String(id + 1), gx, gy + .5);
+          const robot = state?.path.length ? state.path[currentJob.replay] : endpoints.start;
+          const [rx, ry] = point(robot, id);
+          ctx.fillStyle = color(id); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(rx, ry, r + 1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.fillText(String(id + 1), rx, ry + .5);
+          if (state && !state.done && state.current !== null) {
+            const [x, y] = point(state.current, id);
+            ctx.fillStyle = color(id); ctx.beginPath(); ctx.arc(x, y, Math.max(2, r * .6), 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        if (document.activeElement === canvas) {
+          ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(cursor % W * CELL + 1, Math.floor(cursor / W) * CELL + 1, CELL - 2, CELL - 2);
         }
-        const startX = (endpoints.start % W + .5) * CELL, startY = (Math.floor(endpoints.start / W) + .5) * CELL;
-        ctx.strokeStyle = '#176b54'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.arc(startX, startY, 12, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        const goalX = (endpoints.goal % W + .5) * CELL, goalY = (Math.floor(endpoints.goal / W) + .5) * CELL;
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(goalX, goalY, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#b94f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(goalX - 5, goalY + 9); ctx.lineTo(goalX - 5, goalY - 9); ctx.stroke();
-        ctx.fillStyle = '#b94f45'; ctx.beginPath(); ctx.moveTo(goalX - 4, goalY - 9); ctx.lineTo(goalX + 10, goalY - 4); ctx.lineTo(goalX - 4, goalY + 1); ctx.closePath(); ctx.fill();
-        const robot = search?.path.length ? search.path[job.replay] : endpoints.start;
-        const rx = (robot % W + .5) * CELL, ry = (Math.floor(robot / W) + .5) * CELL;
-        ctx.fillStyle = '#233945'; ctx.fillRect(rx - 12, ry - 6, 4, 13); ctx.fillRect(rx + 8, ry - 6, 4, 13);
-        ctx.fillStyle = members[s]?.color || '#175e4e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(rx - 9, ry - 10, 18, 20, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.fillRect(rx - 5, ry - 4, 3, 4); ctx.fillRect(rx + 2, ry - 4, 3, 4);
-        ctx.strokeStyle = '#233945'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx, ry - 11); ctx.lineTo(rx, ry - 14); ctx.stroke();
-        if (document.activeElement === canvas) { ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeRect(cursor % W * CELL + 1, Math.floor(cursor / W) * CELL + 1, CELL - 3, CELL - 3); }
-        const phase = !search ? 'Ready' : !search.done ? 'Planning' : !search.path.length ? 'No route' : job.replay < search.path.length - 1 ? 'Driving' : 'Arrived';
         stats.replaceChildren();
-        const status = document.createElement('span'); status.className = 'robot-phase'; status.dataset.phase = phase; status.textContent = `Student ${s + 1} · ${phase}`;
-        stats.append(status);
-        for (const [label, value] of [['Cost', search?.cost ?? '—'], ['Steps', search?.path.length ? search.path.length - 1 : '—'], ['Expanded', search?.expanded ?? 0], ['Peak frontier', search?.peak ?? 0]]) {
+        const status = document.createElement('span'); status.className = 'robot-phase'; status.dataset.phase = phaseFor(job);
+        status.textContent = `Student ${s + 1} · ${names[focusAlgorithm]} · ${phaseFor(job)}`; stats.append(status);
+        for (const [label, value] of [['Cost', search?.cost ?? '—'], ['Steps', search?.path.length ? search.path.length - 1 : '—'], ['Expanded', search?.expanded ?? 0], ['Frontier', search?.open.size ?? 0]]) {
           const metric = document.createElement('span'); metric.className = 'robot-metric';
           const caption = document.createElement('span'); caption.textContent = label + ' ';
           const number = document.createElement('strong'); number.textContent = value;
@@ -206,17 +304,22 @@
       onProgress(members, complete, rows.some(row => Object.values(row).some(job => job.search.expanded >= 12)));
     }
     function start(students) {
-      members = students;
-      rows = students.map(student => Object.fromEntries(algorithms().map(algorithm => [algorithm, {
+      members = students; members.forEach(student => { student.color = color(student.id); student.detail = `${algorithms(student.id).map(a => names[a]).join(' / ')} · planning`; });
+      rows = students.map(student => Object.fromEntries(algorithms(student.id).map(algorithm => [algorithm, {
         search: new window.LEAPRobotSearch.Search({width: W, height: H, costs, ...task(student.id), algorithm}), replay: 0, finished: false,
       }])));
-      active = true; paused = false; lock(true); draw();
+      active = true; paused = false; lock(true); draw(); onProgress(members, false, false);
       interval = setInterval(() => tick(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 80);
     }
     $('robot-pause').addEventListener('click', () => { paused = !paused; lock(active); });
     $('robot-step').addEventListener('click', () => { paused = true; lock(active); tick(true); });
-    $('robot-student').addEventListener('change', () => { $('point-tooltip').hidden = true; draw(); });
+    $('robot-student').addEventListener('change', () => { $('point-tooltip').hidden = true; syncAssignment(); draw(); });
+    $('robot-student-algorithm').addEventListener('change', () => { assignments.set(selected(), $('robot-student-algorithm').value); onReset(); });
+    $('robot-task').addEventListener('change', () => { overrides.clear(); onReset(); });
+    $('robot-show-class').addEventListener('click', () => { showClass = true; draw(); });
+    $('robot-show-focus').addEventListener('click', () => { showClass = false; draw(); });
     $('robot-heat').addEventListener('change', draw);
+    $('robot-scores').addEventListener('change', draw);
     $('robot-compare').addEventListener('change', updateView);
     $('robot-preset').addEventListener('change', () => { preset(); onReset(); });
     $('robot-algorithm').addEventListener('change', onReset);

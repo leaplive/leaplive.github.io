@@ -9,13 +9,13 @@
   <meta property="og:description" content="Live Experiments for Active Pedagogy. Write a function. Open a lab. See learning happen.">
   <title>LEAP — Live Experiments for Active Pedagogy</title>
   <link rel="icon" href="assets/leap-logo.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="styles.css?v=2">
-  <link rel="stylesheet" href="demo-layout.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="demo-layout.css?v=4">
   <script src="config.js" defer></script>
   <script src="robot-search.js" defer></script>
-  <script src="robot-demo.js" defer></script>
-  <script src="discussion.js?v=3" defer></script>
-  <script src="app.js" defer></script>
+  <script src="robot-demo.js?v=2" defer></script>
+  <script src="discussion.js?v=4" defer></script>
+  <script src="app.js?v=2" defer></script>
   <script src="demo-layout.js" defer></script>
 </head>
 <body>
@@ -37,26 +37,29 @@
             </div>
             <div id="monte-options" hidden><label for="samples">Points per student</label><select id="samples"><option value="100">100 points</option><option value="500" selected>500 points</option><option value="2000">2,000 points</option></select></div>
             <div id="robot-options" hidden>
-              <label for="robot-algorithm">Planning strategy</label><select id="robot-algorithm"><option value="compare">Compare all three</option><option value="greedy">Greedy best-first · f = h</option><option value="dijkstra">Dijkstra · f = g</option><option value="astar">A* · f = g + h</option></select>
-              <label for="robot-preset">Grid</label><select id="robot-preset"><option value="weighted">Expensive shortcut</option><option value="wall">Wall with a distant gap</option><option value="open">Open floor</option><option value="unreachable">Unreachable goal</option></select>
+              <label for="robot-algorithm">Class algorithms</label><select id="robot-algorithm"><option value="mixed" selected>Mixed · A*, Dijkstra, Greedy</option><option value="compare">Each student compares all three</option><option value="greedy">Greedy best-first · f = h</option><option value="dijkstra">Dijkstra · f = g</option><option value="astar">A* · f = g + h</option></select>
+              <label for="robot-preset">Grid</label><select id="robot-preset"><option value="maze" selected>Obstacle course</option><option value="weighted">Expensive shortcut</option><option value="wall">Wall with a distant gap</option><option value="open">Open floor</option><option value="unreachable">Unreachable goal</option></select>
+              <label for="robot-task">Student routes</label><select id="robot-task"><option value="individual">Different starts and goals</option><option value="same">Same start and goal · fair comparison</option></select>
               <label for="robot-tool">Grid tool · before simulation</label><select id="robot-tool"><option value="inspect">Inspect cells</option><option value="wall">Place wall</option><option value="rough">Place rough terrain · cost 5</option><option value="floor">Clear to floor · cost 1</option><option value="start">Move focused student's start</option><option value="goal">Move focused student's goal</option></select>
             </div>
             <div id="robot-extra" hidden>
               <div class="robot-toolbar">
                 <div><label for="robot-student">Focus on</label><select id="robot-student"></select></div>
-                <div><label for="robot-speed">Search steps per frame</label><select id="robot-speed"><option value="1">1 · slow</option><option value="5" selected>5 · medium</option><option value="20">20 · fast</option></select></div>
-                <label class="robot-check"><input id="robot-heat" type="checkbox"> Class exploration heatmap</label><label class="robot-check"><input id="robot-compare" type="checkbox"> Show grids side by side</label>
+                <div id="robot-assignment"><label for="robot-student-algorithm">This student’s algorithm</label><select id="robot-student-algorithm"><option value="astar">A* · g + h</option><option value="dijkstra">Dijkstra · g</option><option value="greedy">Greedy · h</option></select></div>
+                <div><label for="robot-speed">Search steps per frame</label><select id="robot-speed"><option value="1" selected>1 · slow</option><option value="5">5 · medium</option><option value="20">20 · fast</option></select></div>
+                <label class="robot-check"><input id="robot-heat" type="checkbox" checked> Show explored cells</label><label class="robot-check"><input id="robot-scores" type="checkbox" checked> Cell costs in focus view</label><label class="robot-check"><input id="robot-compare" type="checkbox"> Show grids side by side</label>
               </div>
               <p id="robot-cell" class="robot-cell" role="status"></p>
-              <p class="robot-explainer">Four directions. Floor costs 1; rough terrain costs 5 to enter. Dashed ring = start; flag = goal. The robot plans first, then drives its route. Switch strategy above to inspect the same student’s other searches. All algorithms receive the same grid and task for each student; students navigate independently.</p>
-              <details class="robot-explainer"><summary>What are we comparing?</summary><p>Greedy best-first prioritizes estimated distance h and can take an expensive route. Dijkstra prioritizes cost so far g. A* combines g + h. Here h is Manhattan distance, a consistent lower bound with these movement costs, so Dijkstra and A* find a cheapest route. Their expansion counts depend on the map and tie order.</p><p>Expanded counts states whose neighbors were examined (excluding the goal). Peak frontier counts distinct waiting states. Animation speed is not algorithm runtime. A dark class heatmap cell was expanded by more students; the route and frontier still belong to the focused student.</p><p>Based on <a href="https://aima.cs.berkeley.edu/algorithms.pdf">Russell and Norvig’s AIMA best-first search</a> and <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games’ grid-search explanation</a>. This preview is browser-only; it is not yet a starter-lab backend experiment.</p></details>
+              <p class="robot-explainer">Each color belongs to one student. Faint cells = explored; outlined marks = that student’s frontier. Dashed trails show the current candidate path, solid trails the route found. Numbered robots wait at their starts while planning, then follow their routes to matching numbered goals. Select a student to inspect or change their algorithm before running.</p>
+              <details class="robot-explainer"><summary>What are we comparing?</summary><p>Greedy best-first prioritizes estimated distance h and can take an expensive route. Dijkstra prioritizes cost so far g. A* combines g + h. Here h is Manhattan distance, a consistent lower bound with these movement costs, so Dijkstra and A* find a cheapest route. Their expansion counts depend on the map and tie order.</p><p>Expanded counts states whose neighbors were examined (excluding the goal). Frontier counts distinct states still waiting when the search is paused or finishes. Animation speed is not algorithm runtime. Every student has an independent frontier and search history. Different endpoints also affect search effort: choose the same start and goal for a controlled algorithm comparison. Robots do not avoid one another. Movement is four-directional; floor costs 1 and rough terrain costs 5 to enter.</p><p>Based on <a href="https://aima.cs.berkeley.edu/algorithms.pdf">Russell and Norvig’s AIMA best-first search</a> and <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games’ grid-search explanation</a>. This preview is browser-only; it is not yet a starter-lab backend experiment.</p></details>
             </div>
           </div>
           <div class="simulation-workspace">
             <div class="visualization"><div id="point-tooltip" role="tooltip" hidden></div><div id="robot" hidden>
-              <div class="robot-viewbar"><div><span class="robot-view-label">Inspect a strategy</span><div id="robot-views" class="robot-views" role="group" aria-label="Displayed planning strategy"></div></div><div class="robot-playback"><button id="robot-pause" class="button secondary" disabled>Pause</button><button id="robot-step" class="button secondary" disabled>Single step</button></div></div>
-              <div class="robot-key" aria-label="Grid legend"><span><i class="key-wall"></i>Wall</span><span><i class="key-rough"></i>Terrain · cost 5</span><span><i class="key-explored"></i>Explored</span><span><i class="key-frontier"></i>Frontier</span><span><i class="key-current"></i>Current</span><span><i class="key-route"></i>Route</span></div>
+              <div class="robot-viewbar"><div class="robot-scope" role="group" aria-label="Students shown"><button id="robot-show-class" aria-pressed="true">Whole class</button><button id="robot-show-focus" aria-pressed="false">Focus student</button></div><div><span class="robot-view-label">Inspect a strategy</span><div id="robot-views" class="robot-views" role="group" aria-label="Displayed planning strategy"></div></div><div class="robot-playback"><button id="robot-pause" class="button secondary" disabled>Pause</button><button id="robot-step" class="button secondary" disabled>Single step</button></div></div>
+              <div class="robot-key" aria-label="Grid legend"><span><i class="key-wall"></i>Wall</span><span><i class="key-rough"></i>Cost 5</span><span><i class="key-explored"></i>Explored</span><span><i class="key-frontier"></i>Frontier</span><span><i class="key-candidate"></i>Candidate trail</span><span><i class="key-route"></i>Found route</span><span>Color + number = student</span><span id="robot-score-key" hidden>Cell: g / h above · priority below</span></div>
               <div id="robot-grids" class="robot-grids"></div>
+              <div id="robot-roster" class="robot-roster" role="group" aria-label="Choose a student to inspect"></div>
             </div><div id="plot-stage"><svg id="graph" viewBox="0 0 640 370" role="img" aria-label="A tree with fifteen nodes, starting at node A"></svg><canvas id="gradient" width="640" height="410" hidden aria-label="Objective-function landscape with one colored descent path per simulated student. Both minima are labeled; coordinates and objective value appear alongside the chart."></canvas><canvas id="monte" width="640" height="370" hidden aria-label="Random points inside and outside a unit circle; numerical estimate appears alongside the chart"></canvas><svg id="convergence" viewBox="0 0 640 130" hidden role="img" aria-label="Monte Carlo estimate of pi against total samples, with a reference line at pi"></svg></div><div class="chart-legend" id="legend"><span><i class="legend-dot visited"></i>Explored</span><span><i class="legend-dot pending"></i>Waiting</span><span class="chart-hint">Start at A</span></div></div>
             <section id="discussion-card" aria-labelledby="discussion-stage" hidden>
               <div aria-live="polite" aria-atomic="true"><h3 id="discussion-stage"></h3><p id="discussion-question"></p></div>

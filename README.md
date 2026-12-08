@@ -11,7 +11,7 @@ The page opens directly into the demo workspace, sized to the device's viewport.
 - **Graph search:** compare breadth-first and depth-first exploration.
 - **Gradient descent:** follow students from different starting points into local and global minima.
 - **Monte Carlo:** estimate π with individual and whole-class convergence plots.
-- **Robot path planning:** compare Greedy best-first, Dijkstra, and A* on editable grids.
+- **Robot path planning:** watch students use a mix of A*, Dijkstra, and Greedy, each with a visible frontier and trail. Inspect one student or compare the whole class on editable grids.
 
 Hover or tap the visualizations to identify simulated students.
 

@@ -83,6 +83,7 @@
   }
   function updateStudents() {
     students.forEach(student => {
+      $(`student-${student.id}`).style.setProperty('--student-color', student.color);
       $(`student-${student.id}`).textContent = `${student.name} · ${student.detail}`;
     });
     refreshTooltip();
@@ -383,7 +384,7 @@
     count: studentCount, onReset: reset,
     onProgress: (members, complete, midway) => {
       $('metric').innerHTML = `${members.filter(s => s.done).length} <small>/ ${members.length}</small>`;
-      $('result-note').textContent = complete ? 'Finished. Compare path costs and expanded states for each student.' : 'Planning independently, then replaying each route.';
+      $('result-note').textContent = complete ? 'Finished. Compare path costs and expanded states for each student.' : 'Each student searches independently. Dashed = candidate trail; solid = found route.';
       updateStudents();
       if (complete) stop();
       discussion.checkpoint({finished: complete, midway});
@@ -401,7 +402,7 @@
       graph: ['ALGORITHMS / GRAPH THEORY', 'Find your way through.', 'Simulate a class exploring the same graph. Students use the selected strategy with different neighbor orders and pacing.', 'Students finished'],
       gradient: ['OPTIMIZATION / GRADIENT DESCENT', 'Find a different way down.', 'Start students randomly across the landscape, or focus on one area. Hover over their colored paths to see who reaches each minimum.', 'Mean objective f(x, y)'],
       monte: ['PROBABILITY / RANDOM SAMPLING', 'Find π in the randomness.', 'Each student samples random points. Pool their results to estimate π, and compare individual estimates with the whole class.', 'Class estimate of π'],
-      robot: ['ARTIFICIAL INTELLIGENCE / SEARCH', 'Plan first. Then move.', 'Give each student a robot and a route to plan. Compare how cost and a distance heuristic change the search.', 'Students finished'],
+      robot: ['ARTIFICIAL INTELLIGENCE / SEARCH', 'Plan first. Then move.', 'Watch the whole class search one grid. Each student has a color, frontier, trail, and algorithm. Select a student to inspect their search.', 'Students finished'],
     };
     ['demo-category', 'demo-title', 'demo-description', 'metric-label'].forEach((id, index) => {
       $(id).textContent = descriptions[mode][index];
