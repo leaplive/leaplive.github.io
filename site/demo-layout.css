@@ -11,7 +11,7 @@ html{scroll-padding-top:0}
 #playground [role=tablist]{flex:1;min-width:0;flex-wrap:nowrap;gap:20px;overflow-x:auto;scrollbar-width:thin}
 #playground [role=tablist] button{flex:none;white-space:nowrap;font-size:.82rem;padding:12px 0 10px}
 #playground .settings-toggle{display:none;border:1px solid #bdcec3;border-radius:5px;padding:6px 10px;font-size:.8rem;white-space:nowrap}
-#playground .demo-body{display:grid;grid-template-columns:230px minmax(0,1fr);flex:1;min-height:0;position:relative;overflow:hidden}
+#playground .demo-body{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0;position:relative;overflow:hidden}
 #playground .demo-controls{display:block;min-height:0;padding:18px;border-right:1px solid var(--border);border-bottom:0;overflow-y:auto;overscroll-behavior:contain;background:#f8faf7}
 #settings-close{display:none}
 #playground #demo-category{font-size:.6rem;letter-spacing:.7px;margin:0 0 8px}
@@ -50,7 +50,8 @@ html{scroll-padding-top:0}
 #discussion-answer summary{cursor:pointer;color:var(--green);font-weight:600}
 #discussion-note{margin:8px 0 0}
 #discussion-continue{font-size:.8rem;min-height:36px;padding:8px 12px}
-#playground #robot{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
+#playground[data-mode="robot"] .chart-legend{display:none}
+#playground #robot{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 #playground .robot-toolbar{display:flex;gap:10px;margin:18px 0 0;align-items:end}
 #playground .robot-toolbar>div{min-width:0;max-width:none;flex-basis:100%}
 #playground .robot-check{font-size:.72rem;margin:0;line-height:1.4}
